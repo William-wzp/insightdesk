@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>慧报 InsightDesk · 课堂展示 v2</title>
+<title>慧报 InsightDesk · 课堂展示</title>
 <style>
 :root{
   --bg:#04071a; --ink:#eaeefc; --mute:#9aa3c6; --dim:#5f6892;
@@ -1678,7 +1678,7 @@ window.SPEECH = [{"no": 1, "title": "封面", "min": 0.5, "cum": "0:30", "paras"
   function loadDemo(force) {
     if (demoLoaded && !force) return;
     const html = getDemo(), f = $('#demoFrame'), w = $('#dwrap');
-    if (!html) { w.querySelector('.ph').innerHTML = '<div><b>未内嵌</b>请运行 build_v2.py 生成单文件版本</div>'; return; }
+    if (!html) { w.querySelector('.ph').innerHTML = '<div><b>未内嵌</b>请运行 build.py 生成单文件版本</div>'; return; }
     demoLoaded = true; w.classList.remove('ready');
     f.onload = () => { w.classList.add('ready'); try { f.contentDocument.addEventListener('keydown', e => { if (e.target.matches('input,textarea,select')) return; if (['PageDown', 'PageUp', 'ArrowRight', 'ArrowLeft'].includes(e.key)) { e.preventDefault(); onKey(e); } if (e.key === 'Escape') setMax(false); }); } catch (err) { } };
     f.srcdoc = html;
