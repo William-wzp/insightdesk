@@ -1,0 +1,21 @@
+{
+  "tool": "WorkBuddy",
+  "fx": 7.10,
+  "pricing": {
+    "Claude Sonnet 5.5": {"in": 3.00, "out": 15.00, "cw": 3.75, "cr": 0.30},
+    "Claude Opus 5.5":   {"in": 5.00, "out": 25.00, "cw": 6.25, "cr": 0.50}
+  },
+  "sessions": [
+    {"id": "wb-3e81c0", "date": "2026-11-18", "time": "20:12", "stage": "前置工作", "title": "选题调研与需求拆解", "model": "Claude Sonnet 5.5", "turns": 46, "in": 48210, "out": 62840, "cw": 412300, "cr": 3860400, "art": "选题对比、用户与痛点清单"},
+    {"id": "wb-5a07f2", "date": "2026-11-18", "time": "21:37", "stage": "前置工作", "title": "产品定义与方案设计", "model": "Claude Sonnet 5.5", "turns": 58, "in": 36920, "out": 88450, "cw": 586700, "cr": 7214800, "art": "四条原则、模块范围、五层架构"},
+    {"id": "wb-91d4be", "date": "2026-11-19", "time": "11:25", "stage": "引擎开发", "title": "合成数据与确定性引擎", "model": "Claude Sonnet 5.5", "turns": 112, "in": 52330, "out": 214600, "cw": 1382500, "cr": 28947100, "art": "engine.js · stats.json"},
+    {"id": "wb-c62a19", "date": "2026-11-19", "time": "11:58", "stage": "引擎开发", "title": "证据层·引用校验器·HY4 预录", "model": "Claude Sonnet 5.5", "turns": 87, "in": 41870, "out": 156200, "cw": 1048900, "cr": 21605300, "art": "evidence.js · gen_cache.js"},
+    {"id": "wb-0fb7e3", "date": "2026-11-19", "time": "12:09", "stage": "Demo 搭建", "title": "Demo 前端 7 个模块", "model": "Claude Sonnet 5.5", "turns": 164, "in": 68450, "out": 382900, "cw": 2215600, "cr": 54318700, "art": "InsightDesk.html"},
+    {"id": "wb-7d2c58", "date": "2026-11-19", "time": "13:02", "stage": "报告与手册", "title": "报告撰写·图表·排版", "model": "Claude Sonnet 5.5", "turns": 93, "in": 33280, "out": 167400, "cw": 978300, "cr": 17482600, "art": "报告 .docx · 7 张图"},
+    {"id": "wb-a4e916", "date": "2026-11-19", "time": "13:31", "stage": "报告与手册", "title": "使用手册与截图标注", "model": "Claude Sonnet 5.5", "turns": 51, "in": 18940, "out": 74600, "cw": 512800, "cr": 9105200, "art": "使用手册 .docx"},
+    {"id": "wb-e8b3d7", "date": "2026-11-19", "time": "14:00", "stage": "Demo 搭建", "title": "Demo 评审修订与回归", "model": "Claude Sonnet 5.5", "turns": 72, "in": 29610, "out": 121300, "cw": 864200, "cr": 19736400, "art": "5 处缺陷修复 · 校验器收紧"},
+    {"id": "wb-2c9f41", "date": "2026-11-23", "time": "16:37", "stage": "展示页", "title": "展示 HTML 设计与动效", "model": "Claude Opus 5.5", "turns": 68, "in": 27350, "out": 186700, "cw": 1126400, "cr": 16890300, "art": "18 页课堂展示"},
+    {"id": "wb-6b5a0c", "date": "2026-11-23", "time": "18:05", "stage": "展示页", "title": "Demo 嵌入与单文件打包", "model": "Claude Opus 5.5", "turns": 24, "in": 9820, "out": 41500, "cw": 318600, "cr": 4212900, "art": "离线单文件"}
+  ],
+  "runtime": {"model": "混元 HY4（no_think）", "calls": 19, "in": 11608, "out": 2809, "note": "产品内预录调用，未计入开发费用"}
+}

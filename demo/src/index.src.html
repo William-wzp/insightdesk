@@ -1,0 +1,58 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>慧报 InsightDesk · 保险管理报表智能工作台</title>
+<style>/*INLINE:style.css*/</style>
+</head>
+<body>
+<canvas id="bg"></canvas>
+<div id="app">
+  <aside id="nav">
+    <div class="logo"><div class="mark"><i></i></div><div><b>慧报</b><small>INSIGHTDESK</small></div></div>
+    <div id="navList"></div>
+    <div class="nav-sp"></div>
+    <div class="nav-foot"><b>合成数据环境</b><br>虚构寿险公司<br>4 险种 × 4 区域 × 15 季度<br><span id="envNote"></span></div>
+  </aside>
+  <header id="top">
+    <div><h1 id="vTitle">智能生成</h1><div class="crumb" id="vCrumb"></div></div>
+    <div class="sp"></div>
+    <span class="chip">报告期 <b style="color:#fff;margin-left:4px">2026Q3</b></span>
+    <span class="chip" id="llmChip"></span>
+    <div class="seg" id="modeSeg">
+      <button data-m="template" title="确定性模板，零依赖">模板</button>
+      <button data-m="cache" title="HY4 真实生成并经校验的预录结果">HY4 预录</button>
+      <button data-m="live" title="经本地代理实时调用 HY4">HY4 实时</button>
+    </div>
+    <button class="btn sm" id="btnSet">⚙ 设置</button>
+  </header>
+  <main id="view">
+    <section class="view" id="v-boot"></section>
+    <section class="view" id="v-cockpit"></section>
+    <section class="view" id="v-quality"></section>
+    <section class="view" id="v-csm"></section>
+    <section class="view" id="v-scenario"></section>
+    <section class="view" id="v-ai"></section>
+    <section class="view" id="v-review"></section>
+  </main>
+</div>
+<div id="pop"></div>
+<div id="toast"></div>
+<div class="modal" id="modal"><div class="box" id="modalBox"></div></div>
+<script>/*INLINE:echarts.min.js*/</script>
+<script>/*INLINE:engine.js*/</script>
+<script>/*INLINE:evidence.js*/</script>
+<script>/*INLINE:llm_cache.js*/</script>
+<script>/*INLINE:core.js*/</script>
+<script>/*INLINE:llm-client.js*/</script>
+<script>/*INLINE:view-boot.js*/</script>
+<script>/*INLINE:view-cockpit.js*/</script>
+<script>/*INLINE:view-quality.js*/</script>
+<script>/*INLINE:view-csm.js*/</script>
+<script>/*INLINE:view-scenario.js*/</script>
+<script>/*INLINE:view-ai.js*/</script>
+<script>/*INLINE:view-review.js*/</script>
+<script>/*INLINE:main.js*/</script>
+</body>
+</html>

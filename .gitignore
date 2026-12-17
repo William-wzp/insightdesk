@@ -1,0 +1,17 @@
+# OS
+.DS_Store
+
+# Python
+__pycache__/
+*.pyc
+
+# Environment & secrets
+.env
+.env.*
+
+# Local tooling state and backups
+.workbuddy/
+_backup/
+
+# UI screenshots used only to compose report figures
+report/shots/

@@ -1,0 +1,1715 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>慧报 InsightDesk · 课堂展示 v2</title>
+<style>
+:root{
+  --bg:#04071a; --ink:#eaeefc; --mute:#9aa3c6; --dim:#5f6892;
+  --line:rgba(140,160,255,.14); --line2:rgba(140,160,255,.30);
+  --panel:rgba(13,19,48,.62); --panel2:rgba(20,28,66,.78);
+  --cy:#3be3ff; --vi:#9b87ff; --pk:#ff5fa8; --am:#ffbf57; --gr:#3ee6a4; --rd:#ff5a6e;
+  --ac:var(--cy);
+  --sans:-apple-system,"SF Pro Display","Segoe UI","PingFang SC","Hiragino Sans GB","Microsoft YaHei",sans-serif;
+  --num:"DIN Alternate","Bahnschrift","SF Pro Display",-apple-system,"PingFang SC",sans-serif;
+  --mono:"SF Mono","JetBrains Mono",Menlo,Consolas,"PingFang SC",monospace;
+  --ease:cubic-bezier(.2,.8,.2,1);
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{width:100%;height:100%;overflow:hidden;background:var(--bg);color:var(--ink);font-family:var(--sans);-webkit-font-smoothing:antialiased}
+body[data-sec="bg"]{--ac:var(--cy)} body[data-sec="how"]{--ac:var(--vi)} body[data-sec="res"]{--ac:var(--pk)}
+body[data-sec="demo"]{--ac:var(--cy)} body[data-sec="vibe"]{--ac:var(--am)} body[data-sec="end"]{--ac:var(--vi)}
+
+#bg{position:fixed;inset:0;z-index:0}
+.glow{position:fixed;width:70vmax;height:70vmax;border-radius:50%;filter:blur(90px);opacity:.30;z-index:0;pointer-events:none}
+.glow.g1{background:radial-gradient(circle,var(--ac),transparent 62%);left:-25vmax;top:-30vmax}
+.glow.g2{background:radial-gradient(circle,#3b2bff,transparent 60%);right:-30vmax;bottom:-35vmax;opacity:.22}
+.grain{position:fixed;inset:-50%;z-index:1;pointer-events:none;opacity:.07;
+  background-image:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='160' height='160'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='3' stitchTiles='stitch'/></filter><rect width='100%' height='100%' filter='url(%23n)'/></svg>");
+  animation:grain 1.2s steps(6) infinite}
+@keyframes grain{0%{transform:translate(0,0)}25%{transform:translate(-3%,2%)}50%{transform:translate(2%,-3%)}75%{transform:translate(-2%,-1%)}100%{transform:translate(1%,3%)}}
+
+#viewport{position:fixed;inset:0;z-index:2;overflow:hidden}
+#stage{position:absolute;left:50%;top:50%;width:1920px;height:1080px;margin:-540px 0 0 -960px;transform-origin:center center}
+#stage::before{content:"";position:absolute;inset:0;pointer-events:none;
+  background-image:linear-gradient(var(--line) 1px,transparent 1px),linear-gradient(90deg,var(--line) 1px,transparent 1px);
+  background-size:120px 120px;background-position:-1px -1px;opacity:.35;
+  -webkit-mask-image:radial-gradient(ellipse at 50% 45%,#000 30%,transparent 78%);mask-image:radial-gradient(ellipse at 50% 45%,#000 30%,transparent 78%)}
+
+.chrome{position:absolute;z-index:20;font-family:var(--mono);font-size:17px;letter-spacing:.08em;color:var(--dim);display:flex;align-items:center;gap:16px}
+.chrome.tl{left:120px;top:56px}.chrome.tr{right:120px;top:56px}
+.brand-dot{width:10px;height:10px;border-radius:50%;background:var(--ac);box-shadow:0 0 14px var(--ac)}
+.chrome b{color:var(--ink);font-weight:600;letter-spacing:.04em}
+.pg{color:var(--ink)} .pg i{font-style:normal;color:var(--dim)}
+#prog{position:absolute;left:120px;right:120px;bottom:52px;z-index:20;display:flex;gap:10px}
+#prog .seg{flex:var(--n);display:flex;flex-direction:column;gap:10px;cursor:pointer}
+#prog .bar{height:3px;background:var(--line);position:relative;overflow:hidden}
+#prog .bar i{position:absolute;inset:0;transform-origin:left;transform:scaleX(var(--p,0));background:var(--ac);box-shadow:0 0 10px var(--ac);transition:transform .8s var(--ease)}
+#prog .lb{font-size:15px;color:var(--dim);letter-spacing:.06em}
+#prog .seg.cur .lb{color:var(--ink)}
+.navbtn{position:absolute;bottom:88px;z-index:21;width:44px;height:44px;border:1px solid var(--line2);background:rgba(10,14,36,.6);color:var(--mute);display:grid;place-items:center;cursor:pointer;opacity:0;transition:opacity .3s}
+#stage:hover .navbtn{opacity:.85}
+.navbtn.prev{right:176px}.navbtn.next{right:120px}
+.navbtn svg{width:18px;height:18px;stroke:currentColor;fill:none;stroke-width:2}
+
+.slide{position:absolute;inset:0;padding:150px 120px 130px;display:flex;flex-direction:column;gap:40px;visibility:hidden;opacity:0;transition:opacity .7s var(--ease),transform .9s var(--ease),filter .7s;z-index:5}
+.slide.on{visibility:visible;opacity:1;transform:none;filter:none;z-index:6}
+.slide.out{visibility:visible;opacity:0;transform:scale(1.025);filter:blur(10px);transition:opacity .55s,transform .7s var(--ease),filter .55s,visibility 0s .7s}
+[data-rv],[data-step]{opacity:0;transform:translateY(30px);filter:blur(10px);
+  transition:opacity .9s var(--ease),transform 1.1s var(--ease),filter .9s var(--ease);transition-delay:calc(var(--d,0) * 90ms + 120ms)}
+[data-rv="l"]{transform:translateX(-50px)} [data-rv="r"]{transform:translateX(50px)} [data-rv="s"]{transform:scale(.92)}
+.slide.on [data-rv],.slide.on [data-step].shown{opacity:1;transform:none;filter:none}
+.slide.on [data-step].shown{transition-delay:calc(var(--d,0) * 90ms)}
+
+.sh{display:flex;flex-direction:column;gap:16px;max-width:1600px}
+.kick{font-family:var(--mono);font-size:18px;letter-spacing:.22em;color:var(--ac);display:flex;align-items:center;gap:18px}
+.kick::before{content:"";width:46px;height:1px;background:currentColor}
+h2{font-size:60px;line-height:1.18;font-weight:650;text-wrap:balance}
+h2 em{font-style:normal;color:var(--ac)}
+.lead{font-size:26px;line-height:1.7;color:var(--mute);max-width:1500px;text-wrap:pretty}
+.lead b{color:var(--ink);font-weight:600}
+.num{font-family:var(--num);font-variant-numeric:tabular-nums;letter-spacing:-.01em}
+.body{flex:1;min-height:0;position:relative}
+.src{position:absolute;left:120px;bottom:96px;font-size:15px;color:var(--dim);z-index:7}
+.hud{position:relative;background:var(--panel);border:1px solid var(--line);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px)}
+.hud::before,.hud::after{content:"";position:absolute;width:14px;height:14px;border:2px solid var(--ac)}
+.hud::before{left:-1px;top:-1px;border-right:0;border-bottom:0}
+.hud::after{right:-1px;bottom:-1px;border-left:0;border-top:0}
+.ev{font-family:var(--mono);font-size:.72em;color:var(--cy);border:1px solid rgba(59,227,255,.5);padding:1px 8px;margin:0 4px;vertical-align:.14em;white-space:nowrap;font-weight:500}
+
+/* 术语注释 */
+.jg{border-bottom:2px dotted rgba(255,191,87,.7);white-space:nowrap}
+.jg em{font-style:normal;display:inline-block;font-size:.68em;line-height:1.35;color:var(--am);border:1px solid rgba(255,191,87,.5);background:rgba(255,191,87,.09);padding:2px 10px;margin:0 6px 0 8px;vertical-align:.18em;white-space:nowrap;font-weight:500;
+  opacity:0;transform:translateY(8px) scale(.85);transition:opacity .6s,transform .7s var(--ease);transition-delay:var(--td,1.5s)}
+.slide.on .jg em{opacity:1;transform:none}
+.say{font-size:22px;color:var(--am);display:flex;gap:12px;align-items:baseline;line-height:1.55}
+.say::before{content:"";flex:none;width:3px;align-self:stretch;background:var(--am);opacity:.55}
+
+/* 01 封面 */
+.cover .left{position:absolute;left:120px;top:240px;width:980px;display:flex;flex-direction:column;gap:28px;z-index:3}
+.cover .eyebrow{font-family:var(--mono);font-size:20px;letter-spacing:.3em;color:var(--mute)}
+.cover h1{font-size:250px;line-height:1;font-weight:800;letter-spacing:.02em;
+  background:linear-gradient(100deg,#fff 0%,#fff 38%,var(--cy) 48%,#fff 58%,#fff 100%);background-size:300% 100%;
+  -webkit-background-clip:text;background-clip:text;color:transparent;animation:sheen 6s ease-in-out infinite}
+@keyframes sheen{0%,20%{background-position:100% 0}60%,100%{background-position:0 0}}
+.cover .en{font-family:var(--mono);font-size:44px;letter-spacing:.42em;margin-top:-6px}
+.cover .en span{color:var(--cy)}
+.cover .sub{font-size:40px;font-weight:600;margin-top:14px}
+.cover .sub small{display:block;font-size:26px;font-weight:400;color:var(--cy);margin-top:12px}
+.cover .motto{font-size:27px;color:var(--mute);line-height:1.75;border-top:1px solid var(--line2);padding-top:24px;max-width:860px}
+.cover .meta{position:absolute;left:120px;bottom:120px;display:flex;gap:44px;font-family:var(--mono);font-size:18px;color:var(--dim);letter-spacing:.1em}
+.cover .meta b{color:var(--ink);font-weight:500}
+.orbit{position:absolute;right:40px;top:110px;width:860px;height:860px;z-index:2}
+.ring{position:absolute;left:50%;top:50%;border-radius:50%;border:1px dashed var(--line2);animation:spin var(--t) linear infinite}
+.ring.r1{width:330px;height:330px;margin:-165px;--t:38s}
+.ring.r2{width:560px;height:560px;margin:-280px;--t:64s;animation-direction:reverse}
+.ring.r3{width:800px;height:800px;margin:-400px;--t:96s;border-style:solid;border-color:var(--line)}
+@keyframes spin{to{transform:rotate(360deg)}}
+.ring .tg{position:absolute;left:50%;top:50%;transform:rotate(var(--a)) translateX(var(--r)) rotate(calc(-1 * var(--a)))}
+.ring .tg span{display:block;translate:-50% -50%;animation:spin var(--t) linear infinite reverse;font-family:var(--mono);font-size:19px;color:var(--cy);border:1px solid rgba(59,227,255,.4);background:rgba(5,10,30,.8);padding:5px 10px;white-space:nowrap}
+.ring.r2 .tg span{animation-direction:normal;color:var(--vi);border-color:rgba(155,135,255,.45)}
+.ring.r3 .tg span{color:var(--mute);border-color:var(--line2);font-size:17px}
+.core{position:absolute;left:50%;top:50%;width:190px;height:190px;margin:-95px;border-radius:50%;display:grid;place-items:center;text-align:center;
+  background:radial-gradient(circle at 40% 35%,rgba(59,227,255,.35),rgba(30,20,120,.25) 60%,transparent 72%);border:1px solid rgba(59,227,255,.5)}
+.core::before,.core::after{content:"";position:absolute;inset:-1px;border-radius:50%;border:1px solid var(--cy);animation:pulse 3.2s ease-out infinite}
+.core::after{animation-delay:1.6s}
+@keyframes pulse{0%{transform:scale(1);opacity:.8}100%{transform:scale(2.3);opacity:0}}
+.core b{display:block;font-family:var(--num);font-size:50px;font-weight:600}
+.core small{font-size:17px;color:var(--mute);letter-spacing:.12em}
+.hint{position:absolute;right:120px;bottom:120px;font-family:var(--mono);font-size:17px;color:var(--dim);letter-spacing:.12em;display:flex;gap:12px;align-items:center}
+.hint kbd{font-family:var(--mono);border:1px solid var(--line2);padding:3px 9px;color:var(--ink)}
+.blink{animation:blink 1.6s steps(2) infinite}@keyframes blink{50%{opacity:.25}}
+
+/* 02 问题 + 目录 */
+.thesis{display:grid;grid-template-columns:1fr 700px;gap:110px;height:100%;align-items:center}
+.thesis .q{font-size:26px;color:var(--mute);font-family:var(--mono);letter-spacing:.16em;margin-bottom:30px}
+.thesis .big{font-size:84px;font-weight:700;line-height:1.25}
+.thesis .big .hl{color:transparent;-webkit-text-stroke:1.5px var(--ink)}
+.thesis .big .hl2{color:var(--ac);text-shadow:0 0 40px rgba(59,227,255,.35)}
+.thesis .tl{margin-top:40px;font-size:29px;line-height:1.8;color:var(--mute)}
+.thesis .tl b{color:var(--ink);font-weight:600}
+.agenda{display:flex;flex-direction:column}
+.agenda .it{display:grid;grid-template-columns:80px 1fr auto;align-items:baseline;padding:24px 0;border-top:1px solid var(--line2);gap:10px}
+.agenda .it:last-child{border-bottom:1px solid var(--line2)}
+.agenda .n{font-family:var(--mono);font-size:22px;color:var(--ac)}
+.agenda .t{font-size:36px;font-weight:600}
+.agenda .t small{display:block;font-size:21px;color:var(--dim);font-weight:400;margin-top:8px}
+.agenda .m{font-family:var(--mono);font-size:22px;color:var(--mute)}
+
+/* 03 三个变化 */
+.trio{display:grid;grid-template-columns:repeat(3,1fr);grid-template-rows:minmax(0,1fr);gap:34px;height:100%}
+.trio .c{padding:34px 38px;display:flex;flex-direction:column;gap:16px}
+.trio .lab{font-family:var(--mono);font-size:18px;letter-spacing:.2em;color:var(--ac)}
+.trio h3{font-size:40px;font-weight:650}
+.trio .fig{font-family:var(--num);font-size:84px;line-height:1;font-weight:600;display:flex;align-items:baseline;gap:12px}
+.trio .fig small{font-size:26px;color:var(--mute);font-family:var(--sans);font-weight:400}
+.trio p{font-size:23px;line-height:1.7;color:var(--mute)}
+.trio p b{color:var(--ink);font-weight:600}
+.mt{display:flex;gap:36px;align-items:flex-end}
+.mt .t{display:flex;flex-direction:column;align-items:center;gap:6px}
+.mt .box{width:84px;height:130px;border:1.5px solid var(--line2);border-top:0;position:relative;overflow:hidden}
+.mt .box i{position:absolute;left:0;right:0;bottom:0;height:var(--h);background:linear-gradient(180deg,rgba(59,227,255,.8),rgba(59,227,255,.2));transform:scaleY(0);transform-origin:bottom;transition:transform 1.6s var(--ease);transition-delay:var(--dl)}
+.slide.on .mt .box i{transform:scaleY(1)}
+.mt .box.hot i{background:linear-gradient(180deg,rgba(255,95,168,.85),rgba(255,95,168,.2))}
+.mt b{font-family:var(--num);font-size:38px;font-weight:600}
+.mt span{font-size:17px;color:var(--dim)}
+.mt .arr{font-size:40px;color:var(--dim);align-self:center;margin-bottom:40px}
+.mt .core2{font-size:19px;color:var(--mute);align-self:center;line-height:1.6;margin-left:6px}
+.ladder{display:flex;flex-direction:column;gap:12px}
+.ladder div{font-size:34px;font-weight:600;display:flex;align-items:center;gap:16px;color:var(--dim)}
+.ladder div i{font-style:normal;font-family:var(--mono);font-size:19px;border:1px solid var(--line2);padding:2px 10px}
+.ladder div.on2{color:var(--ink)} .ladder div.on3{color:var(--ac)}
+
+/* 04 四步 */
+.pipe{display:grid;grid-template-columns:repeat(4,1fr);height:100%;position:relative}
+.pipe .st{padding:0 32px;display:flex;flex-direction:column;gap:24px;position:relative}
+.pipe .st + .st{border-left:1px dashed var(--line2)}
+.pipe .node{display:flex;align-items:center;gap:18px}
+.pipe .node b{font-family:var(--num);font-size:84px;font-weight:600;line-height:1;color:transparent;-webkit-text-stroke:1.4px var(--ac)}
+.pipe .node h3{font-size:38px;font-weight:650}
+.pipe .row{display:flex;flex-direction:column;gap:8px}
+.pipe .row span{font-family:var(--mono);font-size:17px;letter-spacing:.14em;color:var(--dim)}
+.pipe .row p{font-size:26px;line-height:1.6;color:var(--mute)}
+.pipe .row.pain p{color:var(--pk)}
+.break{position:absolute;top:30px;width:56px;height:56px;margin-left:-28px;z-index:2}
+.bottomline{font-size:32px;font-weight:600}
+.bottomline span{color:var(--ac)}
+
+/* 05 找茬 */
+.hallu{display:grid;grid-template-columns:1fr 540px;gap:50px;align-items:start}
+.gen{padding:36px 46px;display:flex;flex-direction:column;gap:22px;min-height:600px}
+.gen .bar{display:flex;justify-content:space-between;align-items:center;font-family:var(--mono);font-size:18px;color:var(--dim);letter-spacing:.08em}
+.gen .bar .live{color:var(--gr);display:flex;gap:10px;align-items:center}
+.gen .bar .live::before{content:"";width:9px;height:9px;border-radius:50%;background:var(--gr);box-shadow:0 0 10px var(--gr)}
+.gen .txt{font-size:44px;line-height:2.35;font-weight:500}
+.ch{opacity:0;transition:opacity .05s}
+.typed .ch{opacity:1;transition-delay:calc(var(--i) * 32ms)}
+.bad,.bad2{position:relative;transition:color .5s,background .5s}
+.flag .bad{color:var(--rd);text-decoration:line-through;text-decoration-thickness:3px}
+.flag .bad2{color:var(--rd);background:rgba(255,90,110,.12);box-shadow:inset 0 -3px 0 var(--rd)}
+.fix{position:absolute;left:0;bottom:100%;transform:translate(0,10px);white-space:nowrap;font-family:var(--mono);font-size:18px;line-height:1;color:var(--gr);border:1px solid rgba(62,230,164,.5);background:rgba(5,20,20,.92);padding:7px 10px;opacity:0;transition:.5s var(--ease);text-decoration:none;pointer-events:none}
+.flag .fix{opacity:1;transform:translate(0,-2px)}
+.flag .bad2 .fix{color:var(--am);border-color:rgba(255,191,87,.5);background:rgba(25,18,5,.92)}
+.gen .endl{margin-top:auto;position:relative;min-height:70px;border-top:1px solid var(--line);padding-top:22px}
+.gen .endl>*{position:absolute;left:0;top:22px}
+.gen .foot{font-size:22px;color:var(--dim);transition:opacity .5s}
+.gen.flag2 .foot{opacity:0}
+.punch{font-size:30px;font-weight:600;line-height:1.5}
+.punch span{color:var(--ac)}
+.side{display:flex;flex-direction:column;gap:18px}
+.truth{padding:20px 28px;display:flex;flex-direction:column;gap:8px;border-color:rgba(62,230,164,.35)}
+.truth .h{font-family:var(--mono);font-size:17px;letter-spacing:.16em;color:var(--gr)}
+.truth div{font-size:24px;display:flex;justify-content:space-between;border-top:1px solid var(--line);padding-top:8px}
+.truth div b{font-family:var(--num);font-weight:600}
+.slot{display:grid}
+.slot>div{grid-area:1/1}
+.prompt{display:flex;flex-direction:column;justify-content:center;gap:12px;padding:20px 10px;transition:opacity .5s}
+.prompt b{font-size:46px;font-weight:700;color:var(--am)}
+.prompt span{font-size:24px;color:var(--mute)}
+.slide.on .prompt.gone{opacity:0;transform:translateY(-10px)}
+.probs{display:flex;flex-direction:column;gap:10px}
+.probs div{padding:11px 20px;border:1px solid rgba(255,90,110,.35);background:rgba(255,90,110,.06);font-size:24px;display:flex;gap:16px;align-items:baseline}
+.probs div i{font-style:normal;font-family:var(--num);color:var(--rd);font-size:28px;font-weight:700}
+.probs div small{display:block;font-size:19px;color:var(--mute);margin-top:4px}
+
+/* 06 类比 */
+.amap{display:grid;grid-template-columns:560px 120px 1fr;grid-template-rows:auto repeat(5,minmax(0,1fr));row-gap:14px;height:100%}
+.amap .hd{font-family:var(--mono);font-size:18px;letter-spacing:.2em;color:var(--dim);padding-bottom:2px}
+.amap .l{display:flex;align-items:center;gap:18px;padding:0 26px;border:1px dashed var(--line2);font-size:26px;color:var(--mute)}
+.amap .l i{font-style:normal;font-family:var(--mono);font-size:19px;color:var(--dim);width:28px}
+.amap .m{position:relative}
+.amap .m svg{position:absolute;inset:0;width:100%;height:100%}
+.amap .r{display:grid;grid-template-columns:150px 1fr auto;align-items:center;gap:20px;padding:0 28px}
+.amap .r b{font-size:34px;font-weight:700;color:var(--ac)}
+.amap .r span{font-size:24px}
+.amap .r small{font-family:var(--mono);font-size:16px;color:var(--dim);border:1px solid var(--line);padding:3px 8px;white-space:nowrap}
+.amap .r.ai{border-color:rgba(255,95,168,.5);box-shadow:0 0 40px rgba(255,95,168,.12)}
+.amap .r.ai b{color:var(--pk)}
+
+/* 07 诞生 */
+.birth{display:flex;flex-direction:column;gap:36px;height:100%}
+.track{position:relative;display:grid;grid-template-columns:repeat(5,1fr);flex:1;padding-top:40px}
+.track::before{content:"";position:absolute;left:10%;right:10%;top:110px;height:2px;background:linear-gradient(90deg,var(--cy),var(--vi),var(--pk),var(--gr),var(--am));opacity:.5}
+.pkt{position:absolute;top:103px;left:10%;width:16px;height:16px;margin-left:-8px;border-radius:50%;background:#fff;box-shadow:0 0 16px var(--cy),0 0 36px var(--cy);opacity:0;z-index:3}
+.slide.on .pkt{animation:pkt 7s var(--ease) .8s infinite}
+@keyframes pkt{0%{left:10%;opacity:0}4%{opacity:1}8%{left:10%}22%,30%{left:30%}44%,52%{left:50%}66%,74%{left:70%}88%{left:90%;opacity:1}100%{left:90%;opacity:0}}
+.stn{display:flex;flex-direction:column;align-items:center;gap:16px;padding:0 14px;text-align:center;position:relative}
+.stn .dot{width:140px;height:140px;border-radius:50%;border:1.5px solid var(--line2);background:#0b1131;display:grid;place-items:center;position:relative;z-index:1;font-family:var(--num);font-size:46px;color:var(--dim);transition:border-color .5s,box-shadow .5s,color .5s;transition-delay:var(--at)}
+.slide.on .stn .dot{border-color:var(--c);color:var(--c);box-shadow:0 0 30px color-mix(in oklab,var(--c) 40%,transparent)}
+.stn h3{font-size:34px;font-weight:700}
+.stn .who{font-family:var(--mono);font-size:16px;color:var(--dim);margin-top:-8px}
+.stn .art{width:100%;font-size:25px;line-height:1.6;padding:18px 16px;border:1px solid var(--line);background:var(--panel);min-height:170px;display:grid;place-items:center;
+  opacity:0;transform:translateY(16px);transition:opacity .6s,transform .7s var(--ease);transition-delay:var(--at)}
+.slide.on .stn .art{opacity:1;transform:none}
+.stn .art .k{font-family:var(--num);color:var(--c);font-weight:600}
+.stn .badge{position:absolute;top:-44px;left:50%;transform:translateX(-50%);white-space:nowrap;font-size:18px;color:var(--pk);border:1px solid rgba(255,95,168,.55);background:rgba(255,95,168,.1);padding:4px 12px}
+.stamp2{display:inline-block;color:var(--am);border:3px solid var(--am);padding:6px 20px;font-weight:800;letter-spacing:.14em;transform:rotate(-6deg);font-size:32px}
+.trip{display:grid;grid-template-columns:repeat(3,1fr);gap:24px}
+.trip div{padding:18px 24px;border-top:2px solid var(--c);display:flex;gap:16px;align-items:baseline;font-size:25px;color:var(--mute)}
+.trip b{font-size:30px;color:var(--c);white-space:nowrap}
+
+/* 08 审稿人 */
+.vf{position:relative;display:grid;grid-template-rows:auto 70px minmax(0,1fr) auto;row-gap:0;height:100%}
+.sent{padding:22px 34px;position:relative}
+.sent .h,.evc .h{font-family:var(--mono);font-size:16px;letter-spacing:.16em;color:var(--dim);margin-bottom:8px}
+.sent .tx{font-size:44px;font-weight:600;line-height:1.5}
+.n{font-family:var(--num);padding:0 6px;border-bottom:3px solid transparent;transition:color .4s,border-color .4s;position:relative}
+.vf.s1 .n{color:var(--gr);border-color:var(--gr)}
+.vf .n.bad{color:var(--rd)!important;border-color:var(--rd)!important}
+.vf.s2 .n.k-a{cursor:pointer;outline:2px dashed rgba(255,191,87,.8);outline-offset:6px}
+.tryhint{position:absolute;right:30px;top:20px;font-size:20px;color:var(--am);border:1px solid rgba(255,191,87,.5);padding:6px 14px;background:rgba(255,191,87,.08)}
+.vf svg.links{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;overflow:visible;z-index:4}
+.vrow{display:grid;grid-template-columns:1fr 600px;gap:30px;min-height:0}
+.evc{padding:22px 32px}
+.evc p{font-size:32px;line-height:1.65;color:var(--mute)}
+.evc .m{color:var(--ink);font-family:var(--num);padding:0 4px;border-bottom:3px solid transparent;transition:.4s}
+.vf.s1 .evc .m{color:var(--gr);border-color:var(--gr)}
+.vf .evc .m.miss{color:var(--mute)!important;border-color:transparent!important}
+.verd{position:relative;border:1px solid var(--line2);background:var(--panel);min-height:0}
+.verd .st{position:absolute;inset:0;display:flex;flex-direction:column;justify-content:center;align-items:center;gap:12px;padding:20px;text-align:center;opacity:0;transform:scale(.92);transition:.45s var(--ease)}
+.verd .st.show{opacity:1;transform:none}
+.verd .wait{font-size:24px;color:var(--dim)}
+.verd .ok b{font-size:46px;color:var(--gr)}
+.verd .ok span,.verd .no span{font-size:22px;color:var(--mute);line-height:1.55}
+.verd .no .stamp{font-size:52px;font-weight:800;color:var(--rd);border:4px solid var(--rd);padding:4px 26px;letter-spacing:.2em;transform:rotate(-8deg)}
+.verd .no.show .stamp{animation:stampin .5s var(--ease)}
+@keyframes stampin{0%{transform:rotate(-8deg) scale(2.2);opacity:0}100%{transform:rotate(-8deg) scale(1);opacity:1}}
+.scope{display:grid;grid-template-columns:auto auto 1fr;gap:26px;align-items:center;margin-top:22px;padding:16px 26px;border:1px solid rgba(255,191,87,.4);background:rgba(255,191,87,.05)}
+.scope .u{font-size:26px;padding:8px 18px;border:1px solid var(--line2);background:rgba(255,255,255,.04)}
+.scope .ar{font-family:var(--mono);color:var(--am);font-size:22px}
+.scope .a{font-size:24px;color:var(--mute)} .scope .a b{color:var(--am)}
+
+/* 09 三个公式 */
+.fx{display:grid;grid-template-columns:repeat(3,1fr);grid-template-rows:minmax(0,1fr);gap:28px;height:100%}
+.fx .c{padding:28px 32px;display:flex;flex-direction:column;gap:14px}
+.fx .lab{font-family:var(--mono);font-size:17px;letter-spacing:.18em;color:var(--ac)}
+.fx h3{font-size:34px;font-weight:700}
+.eq{font-family:var(--mono);font-size:21px;line-height:1.65;padding:14px 18px;border:1px dashed var(--line2);background:rgba(255,255,255,.02)}
+.eq em{font-style:normal;color:var(--ac)}
+.eqn{font-family:var(--num);font-size:30px;font-weight:600;line-height:1.4}
+.eqn .p{color:var(--gr)} .eqn .m2{color:var(--pk)} .eqn .r{color:var(--ac)}
+.fx p{font-size:21px;line-height:1.6;color:var(--mute)}
+.fx p b{color:var(--ink)}
+.fx svg{width:100%;height:150px}
+.kv{display:grid;grid-template-columns:auto 1fr;gap:6px 16px;align-items:baseline}
+.kv b{font-family:var(--num);font-size:36px;font-weight:600}
+.kv span{font-size:20px;color:var(--mute)}
+
+/* 10 找茬结果 */
+.dg{display:grid;grid-template-columns:1fr 560px;grid-template-rows:minmax(0,1fr);gap:44px;height:100%}
+.dpanel{padding:20px 24px;min-height:0}
+.dpanel svg{width:100%;height:100%}
+.dt{fill:rgba(140,160,255,.28);transition:fill .3s;transition-delay:var(--dl)}
+.slide.on .dt{fill:rgba(62,230,164,.6)}
+.slide.on .dt.hit{fill:#ff5a6e}
+.ping{fill:none;stroke:#ff5a6e;stroke-width:2;opacity:0;transform-box:fill-box;transform-origin:center}
+.slide.on .ping{animation:ping 2s ease-out infinite;animation-delay:var(--dl)}
+@keyframes ping{0%{transform:scale(1);opacity:.9}100%{transform:scale(3.2);opacity:0}}
+.scanl{opacity:0}
+.slide.on .scanl{animation:scan2 2.6s linear .8s forwards}
+@keyframes scan2{0%{transform:translateX(0);opacity:1}95%{opacity:1}100%{transform:translateX(830px);opacity:0}}
+.dstat{display:flex;flex-direction:column;gap:14px}
+.bigs2{display:grid;grid-template-columns:1fr 1fr;gap:0 24px}
+.bigs2 .s{padding:12px 0;border-top:1px solid var(--line2);display:flex;flex-direction:column;gap:4px}
+.bigs2 b{font-family:var(--num);font-size:66px;font-weight:600;line-height:1}
+.bigs2 b small{font-size:34px;color:var(--mute)}
+.bigs2 .s>span{font-size:19px;color:var(--mute)}
+.bigs2 .hl b{color:var(--ac)}
+.types{display:flex;flex-direction:column}
+.types div{display:grid;grid-template-columns:200px 1fr;gap:12px;padding:10px 0;border-top:1px solid var(--line);font-size:21px;align-items:baseline}
+.types div b{color:var(--rd);font-weight:600}
+.types div span{color:var(--mute);font-size:19px;line-height:1.5}
+.types div span i{font-style:normal;font-family:var(--mono);color:var(--dim);font-size:16px}
+.note{font-size:19px;line-height:1.6;color:var(--dim);padding-left:16px;border-left:1px solid var(--line2)}
+.note b{color:var(--mute);font-weight:500}
+
+/* 11 算账 */
+.attr{display:grid;grid-template-columns:480px 1fr;grid-template-rows:minmax(0,1fr);gap:50px;height:100%}
+.kpis{display:flex;flex-direction:column}
+.kpi{padding:14px 0;border-top:1px solid var(--line);display:flex;flex-direction:column;gap:4px}
+.kpi span{font-size:21px;color:var(--mute)}
+.kpi b{font-family:var(--num);font-size:50px;font-weight:600;line-height:1.1}
+.kpi b small{font-size:24px;color:var(--mute);margin-left:4px;font-family:var(--sans);font-weight:400}
+.kpi i{font-style:normal;font-size:20px}
+.up-bad{color:var(--pk)} .up-ok{color:var(--cy)} .warn{color:var(--am)}
+.chartbox{padding:24px 32px 14px;display:flex;flex-direction:column;gap:8px;min-height:0}
+.chartbox .ct{display:flex;justify-content:space-between;align-items:baseline}
+.chartbox .ct b{font-size:27px;font-weight:600}
+.chartbox .ct span{font-size:19px;color:var(--dim)}
+.chartbox svg{width:100%;flex:1;min-height:0}
+svg text{font-family:var(--sans)}
+.draw{stroke-dasharray:var(--len);stroke-dashoffset:var(--len);transition:stroke-dashoffset 2s var(--ease);transition-delay:var(--dl,0s)}
+.slide.on .draw{stroke-dashoffset:0}
+.grow{transform:scaleY(0);transform-box:fill-box;transform-origin:bottom;transition:transform 1s var(--ease);transition-delay:var(--dl,0s)}
+.slide.on .grow{transform:scaleY(1)}
+.fade{opacity:0;transition:opacity .8s;transition-delay:var(--dl,0s)}
+.slide.on .fade{opacity:1}
+
+/* 12 水箱 */
+.tkw{display:grid;grid-template-columns:620px 1fr;grid-template-rows:minmax(0,1fr);gap:50px;height:100%}
+.ctl{padding:26px 32px;display:flex;flex-direction:column;gap:22px}
+.ctl .h{font-family:var(--mono);font-size:17px;letter-spacing:.16em;color:var(--dim)}
+.sl{display:flex;flex-direction:column;gap:12px}
+.sl .top{display:flex;justify-content:space-between;align-items:baseline;font-size:25px}
+.sl .top small{display:block;font-size:18px;color:var(--dim);margin-top:2px}
+.sl .top b{font-family:var(--num);font-size:40px;color:var(--ac)}
+input[type=range]{-webkit-appearance:none;appearance:none;width:100%;height:8px;background:linear-gradient(90deg,var(--ac) var(--p,0%),rgba(140,160,255,.2) var(--p,0%));outline:none;cursor:pointer}
+input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:30px;height:30px;border-radius:50%;background:#fff;border:4px solid var(--ac);box-shadow:0 0 16px var(--ac)}
+input[type=range]::-moz-range-thumb{width:24px;height:24px;border-radius:50%;background:#fff;border:4px solid var(--ac)}
+.pre{display:flex;gap:10px;flex-wrap:wrap}
+.pre button{font-family:var(--sans);font-size:20px;padding:9px 16px;border:1px solid var(--line2);background:transparent;color:var(--ink);cursor:pointer}
+.pre button.on,.pre button:hover{border-color:var(--ac);color:var(--ac);background:rgba(255,95,168,.08)}
+.ctl .nt{font-size:17px;color:var(--dim);line-height:1.5}
+.find{margin-top:auto;padding:18px 22px;border:1px solid rgba(255,191,87,.45);background:rgba(255,191,87,.06);font-size:23px;line-height:1.6}
+.find b{color:var(--am)}
+.tanks{display:grid;grid-template-columns:1fr 1fr;gap:30px;min-height:0}
+.tk{display:flex;flex-direction:column;align-items:center;gap:10px;min-height:0}
+.tk .ttl{font-size:28px;font-weight:650;text-align:center}
+.tk .sub{font-size:18px;color:var(--dim);margin-top:-6px}
+.vessel{position:relative;width:250px;flex:1;min-height:0;border:2px solid var(--line2);border-top:0;border-radius:0 0 22px 22px;background:rgba(10,16,40,.5);transition:border-color .4s}
+.clip{position:absolute;inset:0;overflow:hidden;border-radius:0 0 20px 20px}
+.water{position:absolute;left:0;right:0;bottom:0;height:var(--lv,50%);transition:height .8s var(--ease);background:linear-gradient(180deg,var(--w1),var(--w2))}
+.tk{--w1:rgba(59,227,255,.85);--w2:rgba(59,227,255,.18)}
+.tk.csm{--w1:rgba(155,135,255,.9);--w2:rgba(155,135,255,.18)}
+.tk.bad{--w1:rgba(255,90,110,.9);--w2:rgba(255,90,110,.2)}
+.tk.bad .vessel{border-color:var(--rd);animation:alarm 1s ease-in-out infinite}
+@keyframes alarm{50%{box-shadow:0 0 40px rgba(255,90,110,.45)}}
+.wave{position:absolute;left:0;top:-14px;width:200%;height:16px;animation:wave 3s linear infinite}
+.wave path{fill:var(--w1)}
+@keyframes wave{to{transform:translateX(-50%)}}
+.wl{position:absolute;left:-12px;right:-12px;bottom:75%;border-top:2px dashed var(--am);z-index:2}
+.wl span{position:absolute;left:100%;margin-left:10px;top:-13px;font-size:18px;color:var(--am);white-space:nowrap}
+.tk .val{font-family:var(--num);font-size:60px;font-weight:600;line-height:1}
+.tk .dl{font-size:20px;color:var(--mute);min-height:28px}
+.tk.bad .val{color:var(--rd)}
+
+/* 13 情景图 */
+.scn{display:grid;grid-template-columns:1fr 640px;grid-template-rows:minmax(0,1fr);gap:44px;height:100%}
+.finds{display:flex;flex-direction:column;gap:16px}
+.fd{padding:20px 28px;display:flex;flex-direction:column;gap:8px}
+.fd i{font-style:normal;font-family:var(--mono);font-size:17px;color:var(--ac);letter-spacing:.16em}
+.fd h3{font-size:27px;font-weight:650;line-height:1.35}
+.fd p{font-size:21px;line-height:1.6;color:var(--mute)}
+.fd p b{color:var(--ink);font-family:var(--num);font-size:25px;font-weight:600}
+
+/* 14 AI */
+.ai{display:grid;grid-template-columns:540px 1fr;grid-template-rows:minmax(0,1fr);gap:56px;height:100%}
+.ringbox{display:flex;flex-direction:column;align-items:flex-start;gap:24px}
+.ring18{position:relative;width:330px;height:330px}
+.ring18 svg{width:100%;height:100%;transform:rotate(-90deg)}
+.ring18 .ctr{position:absolute;inset:0;display:grid;place-items:center;text-align:center}
+.ring18 .ctr b{font-family:var(--num);font-size:100px;font-weight:600;line-height:1}
+.ring18 .ctr b small{font-size:48px;color:var(--mute)}
+.ring18 .ctr .cap{display:block;font-size:20px;color:var(--mute);margin-top:10px;line-height:1.5}
+.mini{display:grid;grid-template-columns:repeat(2,1fr);gap:18px 36px;width:100%}
+.mini div{display:flex;flex-direction:column;gap:4px;border-top:1px solid var(--line);padding-top:12px}
+.mini b{font-family:var(--num);font-size:40px;font-weight:600}
+.mini span{font-size:19px;color:var(--mute)}
+.obs{display:flex;flex-direction:column;gap:14px}
+.ob{padding:18px 26px;display:grid;grid-template-columns:56px 1fr;gap:16px;align-items:start}
+.ob .n2{font-family:var(--num);font-size:38px;color:var(--ac);line-height:1}
+.ob h3{font-size:27px;font-weight:650;margin-bottom:6px}
+.ob p{font-size:21px;line-height:1.55;color:var(--mute)}
+.ob p q{color:var(--ink)}
+.blind{padding:18px 26px;border:1px solid rgba(255,191,87,.45);background:rgba(255,191,87,.06);display:flex;flex-direction:column;gap:8px}
+.blind i{font-style:normal;font-family:var(--mono);font-size:17px;letter-spacing:.16em;color:var(--am)}
+.blind p{font-size:21px;line-height:1.55;color:var(--mute)}
+.blind p q{color:var(--ink);font-weight:600}
+
+/* 15 Demo */
+.demo{display:grid;grid-template-columns:420px 1fr;grid-template-rows:minmax(0,1fr);gap:40px;height:100%}
+.route{display:flex;flex-direction:column;overflow:hidden}
+.route .rt{display:grid;grid-template-columns:44px 1fr;gap:8px;padding:10px 0;border-top:1px solid var(--line)}
+.route .rt b{font-family:var(--mono);font-size:19px;color:var(--ac);padding-top:3px}
+.route .rt div{font-size:20px;line-height:1.45}
+.route .rt div small{display:block;color:var(--dim);font-size:16px;margin-top:2px}
+.dwrap{position:relative;display:flex;flex-direction:column;border:1px solid var(--line2);background:#060a1c;box-shadow:0 30px 80px rgba(0,0,0,.5)}
+.dwrap .dbar{height:52px;flex:none;display:flex;align-items:center;gap:14px;padding:0 18px;border-bottom:1px solid var(--line);font-family:var(--mono);font-size:16px;color:var(--dim)}
+.dwrap .dbar .url{flex:1;border:1px solid var(--line);padding:6px 14px;color:var(--mute)}
+.dwrap .dbar .url b{color:var(--gr);font-weight:400}
+.dbtn{font-family:var(--sans);font-size:17px;padding:7px 14px;border:1px solid var(--line2);background:transparent;color:var(--ink);cursor:pointer}
+.dbtn:hover{border-color:var(--cy);color:var(--cy)}
+.dwrap iframe{flex:1;width:100%;border:0;background:#060a1c}
+.dwrap .ph{position:absolute;inset:52px 0 0;display:grid;place-items:center;text-align:center;color:var(--mute);font-size:24px;pointer-events:none;transition:opacity .6s}
+.dwrap .ph b{display:block;font-family:var(--mono);color:var(--cy);font-size:20px;letter-spacing:.2em;margin-bottom:14px}
+.dwrap.ready .ph{opacity:0}
+.dwrap.max{position:fixed;inset:0;z-index:100}
+.demomax .chrome,.demomax #prog,.demomax .navbtn{opacity:0!important;pointer-events:none}
+
+/* 16 Vibe */
+.lanes{display:grid;grid-template-columns:300px repeat(5,1fr);grid-template-rows:auto repeat(3,auto) 1fr;height:100%}
+.lanes .hd{padding:0 18px 16px;border-left:1px solid var(--line);display:flex;flex-direction:column;gap:6px}
+.lanes .hd i{font-style:normal;font-family:var(--mono);font-size:16px;color:var(--dim);letter-spacing:.14em}
+.lanes .hd b{font-size:28px;font-weight:650}
+.lanes .lname{padding:20px 20px 20px 0;display:flex;flex-direction:column;justify-content:center;gap:6px;border-top:1px solid var(--line)}
+.lanes .lname b{font-size:25px;font-weight:650}
+.lanes .lname span{font-family:var(--mono);font-size:16px;color:var(--dim)}
+.lanes .cell{border-top:1px solid var(--line);border-left:1px solid var(--line);padding:20px 10px;display:flex;align-items:center}
+.lbar{height:56px;display:flex;align-items:center;padding:0 20px;font-size:21px;font-weight:600;white-space:nowrap;position:relative;overflow:hidden;transform:scaleX(0);transform-origin:left;transition:transform 1.3s var(--ease);transition-delay:var(--dl)}
+.slide.on .lbar{transform:scaleX(1)}
+.lbar.s{background:linear-gradient(90deg,rgba(255,191,87,.85),rgba(255,140,80,.75));color:#1a1003}
+.lbar.o{background:linear-gradient(90deg,rgba(155,135,255,.95),rgba(255,95,168,.85));color:#120626}
+.lbar.h{background:transparent;border:1px dashed rgba(59,227,255,.6);color:var(--cy);font-weight:500;height:48px}
+.arts{border-left:1px solid var(--line);border-top:1px solid var(--line);padding:18px;display:flex;flex-direction:column;gap:8px}
+.arts span{font-size:20px;color:var(--mute);line-height:1.45}
+.arts span::before{content:"→ ";color:var(--dim);font-family:var(--mono)}
+.vstats{display:flex;gap:70px}
+.vstats div{display:flex;flex-direction:column;gap:4px}
+.vstats b{font-family:var(--num);font-size:50px;font-weight:600}
+.vstats span{font-size:20px;color:var(--mute)}
+
+/* 17 账单 */
+.slide.tight{gap:28px}
+.bill{display:flex;flex-direction:column;gap:20px;flex:1;min-height:0}
+.sum4{display:grid;grid-template-columns:1.1fr 1.1fr 1fr 1.3fr;gap:22px}
+.sum4 .s{padding:14px 22px;display:flex;flex-direction:column;gap:4px}
+.sum4 .s span{font-size:19px;color:var(--mute)}
+.sum4 .s b{font-family:var(--num);font-size:44px;font-weight:600;line-height:1.05}
+.sum4 .s b small{font-size:22px;color:var(--mute);margin-left:6px}
+.sum4 .s em{font-style:normal;font-size:17px;color:var(--am);line-height:1.45}
+.split{display:flex;height:12px;margin-top:8px;overflow:hidden}
+.split i{display:block;height:100%}
+.split .a{background:var(--am)} .split .b{background:var(--vi)}
+.legend{display:flex;flex-direction:column;gap:2px;font-family:var(--mono);font-size:16px;color:var(--mute);margin-top:6px}
+.legend i{display:inline-block;width:10px;height:10px;margin-right:6px}
+.term{flex:1;min-height:0;border:1px solid var(--line2);background:rgba(3,6,18,.88);display:flex;flex-direction:column;font-family:var(--mono)}
+.term .tb{height:38px;display:flex;align-items:center;gap:10px;padding:0 18px;border-bottom:1px solid var(--line);font-size:15px;color:var(--dim)}
+.term .tb .d{width:11px;height:11px;border-radius:50%;background:#2a3157}
+.term .tb .ttl{margin-left:14px} .term .tb .r{margin-left:auto}
+.term .tbody{flex:1;padding:10px 22px;font-size:16px;line-height:1.42;color:#b9c2e6;white-space:pre;overflow:hidden}
+.term .c{display:inline-block;white-space:nowrap;overflow:hidden;vertical-align:top}
+.term .c.r{text-align:right}
+.term .rule{height:1px;background:var(--line2);margin:5px 0;width:139ch}
+.term .ln{display:block;opacity:0}
+.slide.on .term .ln.vis{opacity:1}
+.term .cmd{color:var(--ink)} .term .pr{color:var(--gr)} .term .mt2{color:var(--dim)}
+.term .hd2{color:var(--am)} .term .so{color:#ffcf86} .term .op{color:#c3b6ff} .term .tt{color:#fff;font-weight:700}
+.cursor{display:inline-block;width:10px;height:1.1em;background:var(--gr);vertical-align:-3px;animation:blink 1s steps(2) infinite}
+
+/* 18 局限 */
+.lim{display:grid;grid-template-columns:1fr 1fr;grid-template-rows:minmax(0,1fr);gap:70px;height:100%}
+.lim .ttl{font-family:var(--mono);font-size:18px;letter-spacing:.2em;color:var(--dim);margin-bottom:10px}
+.lims{display:flex;flex-direction:column}
+.lims div{display:grid;grid-template-columns:250px 1fr;gap:20px;padding:19px 0;border-top:1px solid var(--line);align-items:baseline}
+.lims b{font-size:27px;font-weight:650}
+.lims span{font-size:22px;color:var(--mute);line-height:1.55}
+.road{display:flex;flex-direction:column;position:relative}
+.road::before{content:"";position:absolute;left:27px;top:20px;bottom:30px;width:1px;background:linear-gradient(var(--ac),transparent)}
+.road .r{display:grid;grid-template-columns:56px 1fr;gap:24px;padding:14px 0 20px}
+.road .r b{width:56px;height:56px;display:grid;place-items:center;border:1px solid var(--ac);background:var(--bg);font-family:var(--num);font-size:26px;position:relative;z-index:1}
+.road .r h3{font-size:30px;font-weight:650;margin-bottom:6px}
+.road .r p{font-size:22px;color:var(--mute);line-height:1.6}
+
+/* 19 结尾 */
+.end{display:flex;flex-direction:column;justify-content:center;height:100%;gap:52px}
+.end .l3{display:flex;flex-direction:column;gap:12px}
+.end .l3 div{font-size:84px;font-weight:700;line-height:1.25}
+.end .l3 div span{color:var(--dim);font-weight:500}
+.end .l3 div em{font-style:normal;color:var(--ac)}
+.end .thx{display:flex;align-items:baseline;gap:40px;border-top:1px solid var(--line2);padding-top:40px}
+.end .thx b{font-size:56px;font-weight:650}
+.end .thx span{font-family:var(--mono);font-size:22px;color:var(--mute);letter-spacing:.14em}
+
+/* 07 原料 */
+.rawp{display:grid;grid-template-columns:1fr 560px;gap:40px;align-items:start}
+.rawl{display:flex;flex-direction:column;gap:12px}
+.rec{padding:22px 30px;display:flex;flex-direction:column;gap:0}
+.rec .rh{display:flex;align-items:baseline;gap:18px;padding-bottom:12px}
+.rec .rh span{font-family:var(--mono);font-size:16px;letter-spacing:.16em;color:var(--dim)}
+.rec .rh b{font-size:30px;font-weight:700}
+.rec .rh small{margin-left:auto;font-size:17px;color:var(--dim)}
+.rg{display:grid;grid-template-columns:130px 1fr;gap:14px;padding:8px 0;border-top:1px solid var(--line);align-items:center;opacity:.25;transition:opacity .6s;transition-delay:var(--dl)}
+.slide.on .rg{opacity:1}
+.rg i{font-style:normal;font-size:20px;color:var(--c);font-weight:600}
+.rg .fs{display:flex;flex-wrap:wrap;gap:8px}
+.rg .fs span{font-size:19px;padding:4px 11px;border:1px solid var(--line2);color:var(--mute);white-space:nowrap}
+.rg .fs span b{font-family:var(--num);color:var(--ink);font-weight:600;margin-left:6px}
+.rg .fs span.bad{border-color:rgba(255,90,110,.7);color:var(--rd)} .rg .fs span.bad b{color:var(--rd)}
+.rnote{margin-top:8px;font-size:20px;line-height:1.55;color:var(--mute);padding:12px 16px;border:1px dashed rgba(255,90,110,.5);background:rgba(255,90,110,.05)}
+.rnote b{font-family:var(--num);color:var(--ink)} .rnote b.r{color:var(--rd)}
+.rawr{display:flex;flex-direction:column;gap:14px}
+.mgl{display:flex;justify-content:space-between;font-size:17px;color:var(--dim)}
+.mgl b{color:var(--rd);font-weight:500}
+.rawr .eqb{font-size:30px;font-weight:600}
+.rawr .eqb b{font-family:var(--num);color:var(--ac);font-size:40px}
+.mg{display:grid;grid-template-columns:repeat(15,1fr);gap:4px;padding:14px}
+.mg i{height:20px;background:rgba(62,230,164,.45);opacity:0;transform:scale(.4);transition:.4s var(--ease);transition-delay:var(--dl)}
+.slide.on .mg i{opacity:1;transform:none}
+.mg i.x{background:#ff5a6e;box-shadow:0 0 10px rgba(255,90,110,.8)}
+.how3{display:grid;grid-template-columns:repeat(3,1fr);gap:20px}
+.how3 div{display:flex;flex-direction:column;gap:4px;padding:10px 0 0;border-top:1px solid var(--line);font-size:20px;line-height:1.5}
+.how3 div b{color:var(--ac);font-weight:600}
+.how3 div span{color:var(--mute)}
+
+/* 08 十道工序 */
+.p10{display:grid;grid-template-columns:repeat(5,1fr);grid-template-rows:repeat(2,minmax(0,1fr));gap:26px 30px;height:calc(100% - 70px)}
+.w10{position:relative;padding:20px 22px;border:1px solid var(--line2);background:var(--panel);display:flex;flex-direction:column;gap:8px;transition:border-color .4s,box-shadow .4s,transform .4s}
+.w10 .top{display:flex;align-items:baseline;justify-content:space-between}
+.w10 .top b{font-family:var(--num);font-size:30px;color:var(--c)}
+.w10 .top em{font-style:normal;font-size:16px;padding:2px 10px;border:1px solid var(--c);color:var(--c)}
+.w10 h3{font-size:29px;font-weight:700}
+.w10 p{font-size:19px;line-height:1.5;color:var(--mute)}
+.w10 .out{margin-top:auto;font-size:19px;color:var(--ink);font-family:var(--num)}
+.w10 .out::before{content:"→ ";color:var(--c)}
+.w10:not(:nth-child(5n))::after{content:"";position:absolute;right:-24px;top:50%;width:18px;height:2px;background:var(--line2)}
+.w10.act{border-color:var(--c);box-shadow:0 0 34px color-mix(in oklab,var(--c) 35%,transparent);transform:translateY(-4px)}
+.w10.ai{border-color:rgba(255,95,168,.55)}
+.lg10{display:flex;gap:34px;align-items:center;margin-top:22px;font-size:23px;color:var(--mute)}
+.lg10 span{display:flex;align-items:center;gap:10px}
+.lg10 span i{width:14px;height:14px;background:var(--c)}
+.lg10 b{color:var(--ink);font-weight:600;margin-left:auto}
+
+/* 10 证据包 */
+.evp{display:grid;grid-template-columns:1fr 60px 1.25fr 60px 1fr;align-items:stretch}
+.evp .ar{display:grid;place-items:center;font-size:40px;color:var(--ac)}
+.evp .col{padding:22px 24px;display:flex;flex-direction:column;gap:12px}
+.evp .h{font-family:var(--mono);font-size:16px;letter-spacing:.14em;color:var(--dim)}
+.rawv{display:flex;flex-direction:column;gap:12px}
+.rawv div{display:flex;flex-direction:column;gap:2px;border-top:1px solid var(--line);padding-top:8px}
+.rawv span{font-size:18px;color:var(--mute)}
+.rawv b{font-family:var(--num);font-size:27px;font-weight:600}
+.rawv b i{font-style:normal;color:var(--gr);font-size:24px;margin-left:10px;opacity:0;transition:opacity .6s;transition-delay:var(--dl)}
+.slide.on .rawv b i{opacity:1}
+pre.code{font-family:var(--mono);font-size:17px;line-height:1.6;color:#c7cdea;white-space:pre-wrap;background:rgba(3,6,18,.7);border:1px solid var(--line);padding:14px 16px}
+pre.code .k{color:#ffcf86} pre.code .s{color:#8be9c1} pre.code .c{color:var(--dim)} pre.code .f{color:#9fb4ff}
+.evout{font-size:27px;line-height:1.7}
+.evout .n3{font-family:var(--num);color:var(--gr);font-weight:600}
+.evall{margin-top:20px;display:grid;grid-template-columns:repeat(9,1fr);gap:10px}
+.evall div{padding:8px 10px;border:1px solid var(--line2);display:flex;flex-direction:column;gap:2px}
+.evall div b{font-family:var(--mono);font-size:18px;color:var(--cy)}
+.evall div span{font-size:17px;color:var(--mute)}
+.evall div.s b{color:var(--pk)}
+.evfoot{margin-top:16px;display:flex;align-items:center;gap:24px}
+
+/* 11 关键词路由 */
+.rt11{display:flex;flex-direction:column;gap:16px}
+.qbar{display:grid;grid-template-columns:auto 1fr;gap:18px;align-items:center;padding:14px 20px}
+.qbar label{font-family:var(--mono);font-size:16px;letter-spacing:.14em;color:var(--dim)}
+.qbar input{font-family:var(--sans);font-size:28px;color:var(--ink);background:transparent;border:0;border-bottom:1px solid var(--line2);padding:4px 2px;outline:none}
+.qbar input:focus{border-color:var(--ac)}
+.qp{grid-column:1/-1;display:flex;gap:10px;flex-wrap:wrap}
+.qp button{font-family:var(--sans);font-size:19px;padding:6px 14px;border:1px solid var(--line2);background:transparent;color:var(--mute);cursor:pointer}
+.qp button.on,.qp button:hover{border-color:var(--ac);color:var(--ac)}
+.qhl{font-size:30px;font-weight:600;min-height:44px}
+.qhl mark{background:rgba(155,135,255,.25);color:#fff;box-shadow:inset 0 -3px 0 var(--vi);padding:0 2px}
+.qhl mark.o{background:rgba(255,90,110,.25);box-shadow:inset 0 -3px 0 var(--rd)}
+.tl8{display:grid;grid-template-columns:repeat(4,1fr);gap:14px}
+.tc{padding:12px 16px;border:1px solid var(--line);background:var(--panel);display:flex;flex-direction:column;gap:6px;opacity:.5;transition:.35s}
+.tc h4{font-size:23px;font-weight:650;display:flex;justify-content:space-between;align-items:baseline}
+.tc h4 small{font-family:var(--mono);font-size:15px;color:var(--cy);font-weight:400}
+.tc p{font-size:16px;color:var(--dim);line-height:1.5}
+.tc p u{text-decoration:none;color:#fff;background:rgba(155,135,255,.35);padding:0 3px}
+.tc.on{opacity:1;border-color:var(--vi);box-shadow:0 0 26px rgba(155,135,255,.3)}
+.tc.out h4{color:var(--rd)} .tc.out.on{border-color:var(--rd);box-shadow:0 0 26px rgba(255,90,110,.35)}
+.tc.out h4 small{color:var(--rd)}
+.rres{display:flex;align-items:center;gap:16px;flex-wrap:wrap;font-size:23px;padding:14px 20px;border:1px solid var(--line2);min-height:64px}
+.rres .ev{font-size:17px}
+.rres.bad{border-color:rgba(255,90,110,.6);background:rgba(255,90,110,.06);color:var(--rd)}
+.rres.ok{border-color:rgba(62,230,164,.5);background:rgba(62,230,164,.05)}
+.rcode{font-family:var(--mono);font-size:16px;color:var(--dim)}
+.rcode b{color:var(--am);font-weight:400}
+
+/* 12 HY4 */
+.hy{display:grid;grid-template-columns:1fr 1fr;gap:34px;align-items:start}
+.req{padding:20px 24px;display:flex;flex-direction:column;gap:12px}
+.hh{font-family:var(--mono);font-size:16px;letter-spacing:.14em;color:var(--dim)}
+.chips{display:flex;gap:8px;flex-wrap:wrap}
+.chips span{font-size:17px;padding:4px 10px;border:1px solid rgba(255,95,168,.5);color:var(--pk);font-family:var(--mono)}
+.msg{border:1px solid var(--line2);padding:12px 16px;display:flex;flex-direction:column;gap:6px}
+.msg i{font-style:normal;font-family:var(--mono);font-size:15px;color:var(--am)}
+.msg ol{padding-left:24px;font-size:18px;line-height:1.55;color:var(--ink)}
+.msg p{font-size:17.5px;line-height:1.55;color:var(--mute)}
+.msg p b{color:var(--ink);font-weight:600}
+.msg p.cd{font-family:var(--mono);font-size:16px;color:#8be9c1}
+.trace{display:flex;flex-direction:column;gap:12px}
+.tr{padding:14px 18px;border:1px solid var(--line2);background:var(--panel);display:flex;flex-direction:column;gap:6px;font-size:19px;line-height:1.55}
+.tr .tt2{display:flex;justify-content:space-between;align-items:baseline;font-weight:650;font-size:22px}
+.tr .tt2 em{font-style:normal;font-size:18px;font-weight:600}
+.tr.f{border-color:rgba(255,90,110,.55)} .tr.f em{color:var(--rd)}
+.tr.fb{border-style:dashed;border-color:rgba(255,191,87,.55);color:var(--am);font-family:var(--mono);font-size:16px}
+.tr.p{border-color:rgba(62,230,164,.55)} .tr.p em{color:var(--gr)}
+.tr.p ul{list-style:none;display:flex;flex-direction:column;gap:3px;color:var(--ink)}
+.tr .ev{font-size:15px}
+.tr .wait2{color:var(--dim)}
+.hyb{display:grid;grid-template-columns:repeat(3,1fr);gap:18px;margin-top:18px}
+.hyb div{padding:12px 18px;border-top:2px solid var(--c);font-size:20px;line-height:1.5;color:var(--mute)}
+.hyb b{color:var(--c);display:block;font-size:22px;margin-bottom:2px}
+
+/* 13 审稿人算法条 */
+.algo{display:grid;grid-template-columns:repeat(5,1fr);gap:12px;margin-top:18px}
+.algo div{padding:10px 14px;border:1px solid var(--line2);background:var(--panel);display:flex;flex-direction:column;gap:4px}
+.algo b{font-size:22px;color:var(--ac)}
+.algo span{font-size:18.5px;color:var(--mute);line-height:1.45}
+.algo code{font-family:var(--mono);font-size:17px;color:#8be9c1}
+
+#notes{position:fixed;right:18px;bottom:18px;width:560px;max-height:64vh;z-index:200;background:rgba(6,10,28,.96);border:1px solid var(--line2);padding:18px 20px;font-size:15px;line-height:1.75;color:var(--mute);display:none;overflow:auto}
+#notes.show{display:block}
+#notes .nh{display:flex;justify-content:space-between;font-family:var(--mono);font-size:13px;color:var(--dim);margin-bottom:8px}
+#notes .nh b{color:var(--am);font-weight:500}
+#notes p{color:var(--ink);margin-bottom:8px}
+#notes p.act{color:var(--am);font-size:13px;border-left:2px solid var(--am);padding-left:8px}
+#notes .keys{margin-top:12px;font-family:var(--mono);font-size:12px;color:var(--dim)}
+#grid{position:fixed;inset:0;z-index:150;background:rgba(3,5,16,.94);backdrop-filter:blur(10px);display:none;padding:60px 80px;overflow:auto}
+#grid.show{display:block}
+#grid .gh{font-family:var(--mono);color:var(--dim);font-size:14px;letter-spacing:.14em;margin-bottom:24px}
+#grid .gg{display:grid;grid-template-columns:repeat(6,1fr);gap:16px}
+#grid .gi{border:1px solid var(--line2);padding:16px;cursor:pointer;min-height:110px;display:flex;flex-direction:column;gap:8px}
+#grid .gi:hover,#grid .gi.cur{border-color:var(--cy);background:rgba(59,227,255,.06)}
+#grid .gi i{font-style:normal;font-family:var(--mono);font-size:12px;color:var(--dim)}
+#grid .gi b{font-size:16px;font-weight:600;color:var(--ink);line-height:1.4}
+</style>
+</head>
+<body data-sec="intro">
+<canvas id="bg"></canvas>
+<div class="glow g1"></div><div class="glow g2"></div>
+<div class="grain"></div>
+
+<div id="viewport"><div id="stage">
+  <div class="chrome tl"><span class="brand-dot"></span><b>慧报 InsightDesk</b><span>保险 × 人工智能</span></div>
+  <div class="chrome tr"><span id="secName">—</span><span class="pg" id="pgNo">01</span></div>
+  <div id="prog"></div>
+  <button class="navbtn prev" id="btnPrev" aria-label="上一页"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"></path></svg></button>
+  <button class="navbtn next" id="btnNext" aria-label="下一页"><svg viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"></path></svg></button>
+
+  <!-- 01 封面 -->
+  <section class="slide cover" data-sec="intro" data-title="封面">
+    <div class="left">
+      <div class="eyebrow" data-rv>保险 × 人工智能 · 课程展示</div>
+      <h1 data-rv style="--d:1">慧报</h1>
+      <div class="en" data-rv style="--d:2">INSIGHT<span>DESK</span></div>
+      <div class="sub" data-rv style="--d:3">保险管理报表智能工作台<small>一个会自己「查引用」的 AI 报表助手</small></div>
+      <div class="motto" data-rv style="--d:4">让 AI 写，但不让 AI 算；<br>让 AI 快，但不让 AI 不可查。</div>
+    </div>
+    <div class="orbit" data-rv="s" style="--d:2">
+      <div class="ring r3">
+        <div class="tg" style="--a:20deg;--r:400px"><span>保单系统</span></div>
+        <div class="tg" style="--a:110deg;--r:400px"><span>理赔系统</span></div>
+        <div class="tg" style="--a:200deg;--r:400px"><span>精算估值</span></div>
+        <div class="tg" style="--a:290deg;--r:400px"><span>财务总账</span></div>
+      </div>
+      <div class="ring r2">
+        <div class="tg" style="--a:0deg;--r:280px"><span>[E2] 赔付率 40.5%</span></div>
+        <div class="tg" style="--a:72deg;--r:280px"><span>[E4] +1.74 亿</span></div>
+        <div class="tg" style="--a:144deg;--r:280px"><span>[E6] CSM 51.98 亿</span></div>
+        <div class="tg" style="--a:216deg;--r:280px"><span>[E7] 15.70%</span></div>
+        <div class="tg" style="--a:288deg;--r:280px"><span>[S3] 12.89%</span></div>
+      </div>
+      <div class="ring r1">
+        <div class="tg" style="--a:45deg;--r:165px"><span>✓ 查引用</span></div>
+        <div class="tg" style="--a:165deg;--r:165px"><span>✓ 人复核</span></div>
+        <div class="tg" style="--a:285deg;--r:165px"><span>✓ 签字</span></div>
+      </div>
+      <div class="core"><div><b>E1–13</b><small>资料夹</small></div></div>
+    </div>
+    <div class="meta" data-rv style="--d:5"><span>课程 <b>保险 × 人工智能</b></span><span>日期 <b>2026.11</b></span><span>数据 <b>虚构公司 · 模拟数据</b></span></div>
+    <div class="hint" data-rv style="--d:6"><kbd>→</kbd><span class="blink">按方向键开始</span></div>
+  </section>
+
+  <!-- 02 问题 -->
+  <section class="slide" data-sec="intro" data-title="先问一个问题" data-steps="1">
+    <div class="thesis">
+      <div>
+        <div class="q" data-rv>/ 先问大家一个问题</div>
+        <div class="big" data-rv style="--d:1">如果让 AI 帮你写<br>论文里的<span class="hl2">数据分析</span>，<br>你敢<span class="hl">直接交</span>吗？</div>
+        <div class="tl" data-step="1">多数人不敢：它可能<b>写错数字</b>、<b>编造理由</b>、<b>说不出出处</b>。<br>保险公司的季度报告也一样，只是错一个数，代价大得多。</div>
+      </div>
+      <div class="agenda">
+        <div class="it" data-rv="r" style="--d:2"><span class="n">01</span><span class="t">背景<small>这份「体检报告」为什么难写</small></span><span class="m">6′</span></div>
+        <div class="it" data-rv="r" style="--d:3"><span class="n">02</span><span class="t">办法<small>数据怎样一步步变成报告</small></span><span class="m">12′</span></div>
+        <div class="it" data-rv="r" style="--d:4"><span class="n">03</span><span class="t">结果<small>计算器和写手各自的表现</small></span><span class="m">8′</span></div>
+        <div class="it" data-rv="r" style="--d:5"><span class="n">04</span><span class="t">Demo<small>现场走一遍</small></span><span class="m">5′</span></div>
+        <div class="it" data-rv="r" style="--d:6"><span class="n">05</span><span class="t">幕后<small>怎么做出来、花了多少钱</small></span><span class="m">3′</span></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 03 体检报告 -->
+  <section class="slide" data-sec="bg" data-title="季度体检报告">
+    <header class="sh">
+      <div class="kick" data-rv>01 背景</div>
+      <h2 data-rv style="--d:1">保险公司每季度都要交一份<em>「体检报告」</em></h2>
+      <p class="lead" data-rv style="--d:2">也就是<b>管理报表</b>：告诉老板和监管，这个季度赚了多少、赔了多少、家底还够不够赔。最近三件事同时变了：</p>
+    </header>
+    <div class="body"><div class="trio">
+      <div class="c hud" data-rv style="--d:3">
+        <div class="lab">变化一 · 记账更细</div>
+        <h3>新保险合同准则</h3>
+        <div class="fig">2026<small>年 1 月 1 日起全面执行</small></div>
+        <p>要求把<b>「已经收了钱、还没赚到手的利润」</b>单独记一本账，即 <span class="jg" style="--td:1.8s">CSM<em>预售会员卡的余额</em></span>，每季度都要解释它为什么增减。</p>
+      </div>
+      <div class="c hud" data-rv style="--d:4">
+        <div class="lab">变化二 · 监管更严</div>
+        <h3>偿二代二期</h3>
+        <div class="mt">
+          <div class="t"><b>232%</b><div class="box"><i style="--h:93%;--dl:.8s"></i></div><span>2021 年末</span></div>
+          <div class="arr">→</div>
+          <div class="t"><b style="color:var(--pk)">197%</b><div class="box hot"><i style="--h:79%;--dl:1.3s"></i></div><span>2024Q3</span></div>
+          <div class="core2">核心充足率<br>220% → 135%</div>
+        </div>
+        <p>全行业 <span class="jg" style="--td:2s">偿付能力充足率<em>家底够不够赔</em></span> 在下降，每次变动都要讲清楚。</p>
+      </div>
+      <div class="c hud" data-rv style="--d:5">
+        <div class="lab">变化三 · 老板问得更多</div>
+        <h3>不只要数字</h3>
+        <div class="ladder">
+          <div><i>过去</i>发生了什么</div>
+          <div class="on2"><i>现在</i>为什么会这样</div>
+          <div class="on3"><i>更要</i>如果……会怎样</div>
+        </div>
+        <p>从「事后算账」变成<b>找原因 + 推演未来</b>，但交报告的时间没有变长。</p>
+      </div>
+    </div></div>
+    <div class="src">来源：财政部《企业会计准则第 25 号——保险合同》（财会〔2020〕20 号）；金融监管总局行业偿付能力数据（证券时报·中证网，2025-01-08）</div>
+  </section>
+
+  <!-- 04 四步 -->
+  <section class="slide" data-sec="bg" data-title="现在怎么写这份报告">
+    <header class="sh">
+      <div class="kick" data-rv>01 背景</div>
+      <h2 data-rv style="--d:1">现在这份报告怎么写？<em>靠人手 + Excel</em></h2>
+    </header>
+    <div class="body"><div class="pipe">
+      <div class="st" data-rv style="--d:2"><div class="node"><b>1</b><h3>凑数据</h3></div>
+        <div class="row"><span>现在</span><p>保单、理赔、精算、总账四个系统各自导出表格，人工拼在一起</p></div>
+        <div class="row pain"><span>问题</span><p>数据缺了、错了，全靠肉眼发现</p></div></div>
+      <div class="st" data-rv style="--d:3"><div class="node"><b>2</b><h3>找原因</h3></div>
+        <div class="row"><span>现在</span><p>在 Excel 里套公式，再另写一份说明</p></div>
+        <div class="row pain"><span>问题</span><p>老板问一句「如果……会怎样」，就得全部重算</p></div></div>
+      <div class="st" data-rv style="--d:4"><div class="node"><b>3</b><h3>写评语</h3></div>
+        <div class="row"><span>现在</span><p>先写文字，再把数字一个个抄进去</p></div>
+        <div class="row pain"><span>问题</span><p>抄错一个数，发出去才发现</p></div></div>
+      <div class="st" data-rv style="--d:5"><div class="node"><b>4</b><h3>签字发布</h3></div>
+        <div class="row"><span>现在</span><p>邮件来回改，版本一个盖一个</p></div>
+        <div class="row pain"><span>问题</span><p>谁改了什么、依据是什么，说不清</p></div></div>
+      <svg class="break" style="left:25%" viewBox="0 0 56 56"><circle cx="28" cy="28" r="20" fill="#04071a" stroke="#ff5fa8" stroke-width="1.5"></circle><path d="M20 20l16 16M36 20L20 36" stroke="#ff5fa8" stroke-width="2"></path></svg>
+      <svg class="break" style="left:50%" viewBox="0 0 56 56"><circle cx="28" cy="28" r="20" fill="#04071a" stroke="#ff5fa8" stroke-width="1.5"></circle><path d="M20 20l16 16M36 20L20 36" stroke="#ff5fa8" stroke-width="2"></path></svg>
+      <svg class="break" style="left:75%" viewBox="0 0 56 56"><circle cx="28" cy="28" r="20" fill="#04071a" stroke="#ff5fa8" stroke-width="1.5"></circle><path d="M20 20l16 16M36 20L20 36" stroke="#ff5fa8" stroke-width="2"></path></svg>
+    </div></div>
+    <div class="bottomline" data-rv style="--d:7">第 3、4 步，看起来正是 <span>AI 最能帮忙</span>的地方。真的吗？</div>
+  </section>
+
+  <!-- 05 找茬 -->
+  <section class="slide" data-sec="bg" data-title="AI 直接写？玩个找茬" data-steps="2" data-ctl="hallu">
+    <header class="sh">
+      <div class="kick" data-rv>01 背景 · 互动</div>
+      <h2 data-rv style="--d:1">让 AI 直接写？先来<em>玩个找茬</em></h2>
+    </header>
+    <div class="body"><div class="hallu">
+      <div class="gen hud" data-rv style="--d:2">
+        <div class="bar"><span>某通用大模型 · 季度经营评论</span><span class="live">生成中</span></div>
+        <div class="txt" id="halluTxt">2026Q3 赔付率为 <span class="bad">41.5%<span class="fix">真实：40.5%</span></span>，较去年同期上升 <span class="bad">4.5<span class="fix">真实：3.5</span></span> 个百分点，主要原因是<span class="bad2">重疾理赔集中爆发<span class="fix">公司根本没有重疾险</span></span>，预计下季度将明显回落。</div>
+        <div class="endl"><div class="foot">读起来通顺、专业、像那么回事。</div><div class="punch" data-step="2" style="--d:2">财务报表里一个错的数字，成本远高于<span>十句漂亮的话</span>。</div></div>
+      </div>
+      <div class="side">
+        <div class="truth hud" data-rv="r" style="--d:3">
+          <div class="h">真实数据</div>
+          <div><span>本季赔付率</span><b>40.5%</b></div>
+          <div><span>去年同期</span><b>37.0%</b></div>
+          <div><span>上升</span><b>3.5 个百分点</b></div>
+          <div><span>公司有没有重疾险</span><b>没有</b></div>
+        </div>
+        <div class="slot">
+          <div class="prompt" data-rv style="--d:5"><b>找找看：3 处错</b><span>对照上面的真实数据，你能找到几处？</span></div>
+          <div class="probs" data-step="2">
+            <div><i>①</i><span>数字写错 2 处<small>41.5 应为 40.5，4.5 应为 3.5</small></span></div>
+            <div><i>②</i><span>原因是编的<small>这家公司根本没有重疾险</small></span></div>
+            <div><i>③</i><span>说不出出处<small>就算写对了，也没人敢签字</small></span></div>
+          </div>
+        </div>
+      </div>
+    </div></div>
+  </section>
+
+  <!-- 06 类比 -->
+  <section class="slide" data-sec="how" data-title="像写论文一样写报表">
+    <header class="sh">
+      <div class="kick" data-rv>02 我们的办法</div>
+      <h2 data-rv style="--d:1">像<em>写论文</em>一样写报表</h2>
+      <p class="lead" data-rv style="--d:2">AI 只当<b>写手</b>：不算数、不编原因，每句话都要标出处。</p>
+    </header>
+    <div class="body"><div class="amap">
+      <div class="hd" data-rv style="--d:2">写论文时</div><div></div><div class="hd" data-rv style="--d:2">在慧报里</div>
+      <div class="l" data-rv="l" style="--d:3"><i>1</i>实验数据，自己算出来</div>
+      <div class="m"><svg viewBox="0 0 120 10" preserveAspectRatio="none"><path class="draw" d="M8 5H108" stroke="#9b87ff" stroke-width="2" style="--len:100;--dl:.6s" vector-effect="non-scaling-stroke"></path></svg></div>
+      <div class="r hud" data-rv="r" style="--d:3"><b>计算器</b><span>所有数字由程序算，随时能复算</span><small>确定性引擎</small></div>
+      <div class="l" data-rv="l" style="--d:4"><i>2</i>参考文献列表 [1] [2] [3]</div>
+      <div class="m"><svg viewBox="0 0 120 10" preserveAspectRatio="none"><path class="draw" d="M8 5H108" stroke="#9b87ff" stroke-width="2" style="--len:100;--dl:.8s" vector-effect="non-scaling-stroke"></path></svg></div>
+      <div class="r hud" data-rv="r" style="--d:4"><b>资料夹</b><span>把算好的数字编号：E1、E2……E13</span><small>证据包</small></div>
+      <div class="l" data-rv="l" style="--d:5"><i>3</i>写正文，每句标 [1]</div>
+      <div class="m"><svg viewBox="0 0 120 10" preserveAspectRatio="none"><path class="draw" d="M8 5H108" stroke="#ff5fa8" stroke-width="2" style="--len:100;--dl:1s" vector-effect="non-scaling-stroke"></path></svg></div>
+      <div class="r hud ai" data-rv="r" style="--d:5"><b>写手</b><span>AI 只写句子，每句必须标出处 <span class="ev">E2</span></span><small>混元 HY4</small></div>
+      <div class="l" data-rv="l" style="--d:6"><i>4</i>导师逐条翻原文，查引用</div>
+      <div class="m"><svg viewBox="0 0 120 10" preserveAspectRatio="none"><path class="draw" d="M8 5H108" stroke="#9b87ff" stroke-width="2" style="--len:100;--dl:1.2s" vector-effect="non-scaling-stroke"></path></svg></div>
+      <div class="r hud" data-rv="r" style="--d:6"><b>审稿人</b><span>程序逐句核对：出处在不在、数字对不对</span><small>引用校验器</small></div>
+      <div class="l" data-rv="l" style="--d:7"><i>5</i>你本人签名提交</div>
+      <div class="m"><svg viewBox="0 0 120 10" preserveAspectRatio="none"><path class="draw" d="M8 5H108" stroke="#9b87ff" stroke-width="2" style="--len:100;--dl:1.4s" vector-effect="non-scaling-stroke"></path></svg></div>
+      <div class="r hud" data-rv="r" style="--d:7"><b>签字人</b><span>分析师复核、负责人签发，全程留记录</span><small>人在回路</small></div>
+    </div></div>
+  </section>
+
+  <!-- N1 原料 -->
+  <section class="slide" data-sec="how" data-title="原料：数据长什么样">
+    <header class="sh">
+      <div class="kick" data-rv>02 我们的办法 · 原料</div>
+      <h2 data-rv style="--d:1">原料：<em>240 条</em>季度经营记录，每条长这样</h2>
+    </header>
+    <div class="body"><div class="rawp">
+      <div class="rawl">
+      <div class="rec hud" data-rv style="--d:2">
+        <div class="rh"><span>一条记录</span><b>终身寿险 · 华北 · 2026Q2</b><small>单位：万元</small></div>
+        <div class="rg" style="--c:#3be3ff;--dl:.7s"><i>保单系统</i><div class="fs"><span>保费<b>21,047</b></span><span>新单件数<b>1,394</b></span></div></div>
+        <div class="rg" style="--c:#ff5fa8;--dl:1.0s"><i>理赔系统</i><div class="fs"><span>赔款<b>6,557</b></span></div></div>
+        <div class="rg" style="--c:#9b87ff;--dl:1.3s"><i>精算估值</i><div class="fs"><span>准备金<b>524,909</b></span><span>CSM 期初<b>64,493</b></span><span>新业务<b>+1,066</b></span><span>利息<b>+484</b></span><span>调整<b>−36</b></span><span>释放<b>−1,334</b></span><span class="bad">CSM 期末<b>67,583</b></span></div></div>
+        <div class="rg" style="--c:#ffbf57;--dl:1.6s"><i>财务总账</i><div class="fs"><span>总账保费<b>21,047</b></span></div></div>
+        <div class="rg" style="--c:#9aa3c6;--dl:1.9s"><i>外部因素</i><div class="fs"><span>死亡率指数<b>1.034</b></span><span>退保率<b>0.77%</b></span><span>折现率<b>2.70%</b></span></div></div>
+        <div class="rnote" data-rv style="--d:9">按存折公式，期末应为 <b>64,673</b>，这条记录却写着 <b class="r">67,583</b>，差了 2,910 万。它就是后面被找出来的 A-01。</div>
+      </div>
+        <div class="how3" data-rv style="--d:10">
+          <div><b>从哪来</b><span>程序按设定的规律生成的虚构公司数据；固定随机种子，每次生成结果都一样</span></div>
+          <div><b>像真的</b><span>带季节性；2026 年死亡率抬升；利率逐年下行</span></div>
+          <div><b>埋了 6 个错</b><span>2 处缺数；1 处赔款放大 3.2 倍；1 处 CSM 期末多写 4.5%；2 处总账保费一季 −4.3%、下一季 +4.3%</span></div>
+        </div>
+      </div>
+      <div class="rawr">
+        <div class="eqb" data-rv="r" style="--d:2">4 险种 × 4 区域 × 15 季度 = <b>240</b> 条</div>
+        <div class="mg hud" id="mgrid" data-rv="r" style="--d:3"></div>
+        <div class="mgl" data-rv="r" style="--d:4"><span>每行一个「险种 · 区域」，每列一个季度</span><b>■ 埋进去的 6 个错</b></div>
+      </div>
+    </div></div>
+  </section>
+
+  <!-- N2 十道工序 -->
+  <section class="slide" data-sec="how" data-title="进入工作台后的 10 道工序" data-ctl="flow10">
+    <header class="sh">
+      <div class="kick" data-rv>02 我们的办法 · 全流程</div>
+      <h2 data-rv style="--d:1">数据进入工作台后，要经过 <em>10 道工序</em></h2>
+    </header>
+    <div class="body">
+      <div class="p10" id="p10">
+        <div class="w10" style="--c:#3be3ff;--d:2" data-rv><div class="top"><b>01</b><em>程序</em></div><h3>接入</h3><p>四个系统的数据对齐到「险种 × 区域 × 季度」</p><div class="out">240 条记录</div></div>
+        <div class="w10" style="--c:#3be3ff;--d:3" data-rv><div class="top"><b>02</b><em>程序</em></div><h3>找茬</h3><p>5 类规则逐条检查：缺数、离谱、对账</p><div class="out">1,903 次检查，6 项异常</div></div>
+        <div class="w10" style="--c:#3be3ff;--d:4" data-rv><div class="top"><b>03</b><em>程序</em></div><h3>暂估</h3><p>缺的、错的先按规则估一个值并打标</p><div class="out">原始数据不改</div></div>
+        <div class="w10" style="--c:#3be3ff;--d:5" data-rv><div class="top"><b>04</b><em>程序</em></div><h3>预测</h3><p>16 个区隔各自回归，再用会计公式往后推</p><div class="out">未来 4 个季度</div></div>
+        <div class="w10" style="--c:#3be3ff;--d:6" data-rv><div class="top"><b>05</b><em>程序</em></div><h3>拆账 · 推演</h3><p>多赔的钱拆成几块；施加冲击重算</p><div class="out">1.74 亿拆成 4 块</div></div>
+        <div class="w10" style="--c:#9b87ff;--d:7" data-rv><div class="top"><b>06</b><em>程序</em></div><h3>证据包</h3><p>把算好的结果写成带编号的句子</p><div class="out">E1–E13 · S1–S5</div></div>
+        <div class="w10" style="--c:#9b87ff;--d:8" data-rv><div class="top"><b>07</b><em>程序</em></div><h3>关键词路由</h3><p>看问题里有哪些词，决定取哪几条证据</p><div class="out">只给相关证据</div></div>
+        <div class="w10 ai" style="--c:#ff5fa8;--d:9" data-rv><div class="top"><b>08</b><em>AI</em></div><h3>HY4 起草</h3><p>按规则写句子，每句附上证据编号</p><div class="out">带编号的句子</div></div>
+        <div class="w10" style="--c:#3ee6a4;--d:10" data-rv><div class="top"><b>09</b><em>程序</em></div><h3>审稿</h3><p>逐句查编号、比数字</p><div class="out">通过 / 重写 / 拦截</div></div>
+        <div class="w10" style="--c:#ffbf57;--d:11" data-rv><div class="top"><b>10</b><em>人</em></div><h3>复核签发</h3><p>分析师逐项接受，负责人签字</p><div class="out">审计日志</div></div>
+      </div>
+      <div class="lg10" data-rv style="--d:12"><span style="--c:#3be3ff"><i></i>计算</span><span style="--c:#9b87ff"><i></i>整理证据</span><span style="--c:#ff5fa8"><i></i>AI</span><span style="--c:#3ee6a4"><i></i>审稿</span><span style="--c:#ffbf57"><i></i>人</span><b>10 道工序里，AI 只做第 8 道；前 5 道全部计算约 4 毫秒</b></div>
+    </div>
+  </section>
+
+  <!-- 09 三个公式 -->
+  <section class="slide" data-sec="how" data-title="计算器的三个公式">
+    <header class="sh">
+      <div class="kick" data-rv>02 我们的办法 · 第 02–05 道 计算器</div>
+      <h2 data-rv style="--d:1">计算器的<em>三个公式</em>：每个数都能复算</h2>
+    </header>
+    <div class="body"><div class="fx">
+      <div class="c hud" data-rv style="--d:2">
+        <div class="lab">公式 1 · 对账（CSM 滚动）</div>
+        <h3>存折公式</h3>
+        <div class="eq">期初 + <em>新业务</em> + <em>利息</em> ± <em>调整</em> − <em>释放</em> = 期末</div>
+        <div class="eqn">51.94 <span class="p">+1.20</span> <span class="p">+0.39</span> <span class="m2">−0.09</span> <span class="m2">−1.46</span> = <span class="r">51.98</span></div>
+        <svg id="csmMini" viewBox="0 0 520 150"></svg>
+        <div class="say">像银行存折：上期余额 + 存入 + 利息 − 取出 = 本期余额。对不上就报警（A-01 差了 2,910 万）。</div>
+      </div>
+      <div class="c hud" data-rv style="--d:3">
+        <div class="lab">公式 2 · 拆账（归因）</div>
+        <h3>拆账公式</h3>
+        <div class="eq">Δ赔款 = <em>规模</em> + <em>死亡率</em> + <em>趋势</em> + <em>其他</em></div>
+        <div class="eqn">1.74 = <span class="p">0.78</span> + <span class="p">0.61</span> + <span class="p">0.02</span> + <span class="p">0.33</span> <small style="font-size:20px;color:var(--mute)">亿元</small></div>
+        <div class="say">多赔的钱，拆成几个原因，每一块都能单独算出来。</div>
+        <div class="kv"><b>0.85</b><span>新单预测的 R²</span><b>0.56</b><span>赔付率预测的 R²</span></div>
+        <div class="say">R² 越接近 1 预测越准；0.56 只算中等，所以我们给的是一个区间，不是一个点。</div>
+      </div>
+      <div class="c hud" data-rv style="--d:4">
+        <div class="lab">公式 3 · 推演（情景交互项）</div>
+        <h3>叠加公式</h3>
+        <div class="eq">交互项 = <em>几件坏事一起来</em> − Σ <em>每件单独来</em></div>
+        <div class="eqn">极端情景：赔款 +31.68 亿<br>其中 <span class="m2">3.41 亿</span> 来自叠加</div>
+        <div class="say">两件坏事一起来，比分别来更糟的那一部分。不单列出来，拆开的数加起来就对不上总数。</div>
+        <p>五个可调因素：<b>死亡率、退保率、利率、新业务、理赔金额</b>。</p>
+      </div>
+    </div></div>
+  </section>
+
+  <!-- N3 证据包 -->
+  <section class="slide" data-sec="how" data-title="证据包：数字怎么变成编号句子" data-steps="1">
+    <header class="sh">
+      <div class="kick" data-rv>02 我们的办法 · 第 06 道 证据包</div>
+      <h2 data-rv style="--d:1">证据包：把算好的数，<em>写成带编号的句子</em></h2>
+    </header>
+    <div class="body">
+      <div class="evp">
+        <div class="col hud" data-rv style="--d:2">
+          <div class="h">① 计算器算出的原始结果</div>
+          <div class="rawv">
+            <div><span>本季赔款（万元）</span><b>114,355.61<i style="--dl:1.6s">→ 11.44 亿</i></b></div>
+            <div><span>本季赔付率</span><b>0.405263<i style="--dl:1.9s">→ 40.5%</i></b></div>
+            <div><span>去年同期赔付率</span><b>0.370319<i style="--dl:2.2s">→ 37.0%</i></b></div>
+            <div><span>两者之差</span><b>0.034944<i style="--dl:2.5s">→ 3.5</i></b></div>
+          </div>
+        </div>
+        <div class="ar" data-rv style="--d:3">→</div>
+        <div class="col hud" data-rv style="--d:4">
+          <div class="h">② 套进固定句式（engine/evidence.js 原代码）</div>
+<pre class="code"><span class="f">add</span>(<span class="s">'E2'</span>, <span class="s">'赔付'</span>,
+  季度 + <span class="s">' 赔款支出 '</span> + <span class="k">yi</span>(c.claims) + <span class="s">' 亿元，'</span>
+  + <span class="s">'赔付率 '</span> + <span class="k">pc</span>(c.LR) + <span class="s">'%，'</span>
+  + <span class="s">'较去年同期 '</span> + <span class="k">pc</span>(y.LR) + <span class="s">'% '</span>
+  + <span class="s">'上升 '</span> + 差值.<span class="k">toFixed</span>(1) + <span class="s">' 个百分点。'</span>)
+<span class="c">// yi()：万元换算成亿元，保留 2 位小数</span>
+<span class="c">// pc()：小数换成百分比，保留 1 位小数</span></pre>
+        </div>
+        <div class="ar" data-rv style="--d:5">→</div>
+        <div class="col hud" data-rv style="--d:6;border-color:rgba(62,230,164,.45)">
+          <div class="h">③ 资料夹里的一条证据</div>
+          <div class="evout"><span class="ev">E2</span> 2026Q3 赔款支出 <span class="n3">11.44</span> 亿元，赔付率 <span class="n3">40.5%</span>，较去年同期 <span class="n3">37.0%</span> 上升 <span class="n3">3.5</span> 个百分点。</div>
+        </div>
+      </div>
+      <div class="evall" data-step="1">
+        <div><b>E1</b><span>保费</span></div><div><b>E2</b><span>赔付</span></div><div><b>E3</b><span>历史峰值</span></div><div><b>E4</b><span>赔款拆账</span></div><div><b>E5</b><span>准备金</span></div><div><b>E6</b><span>CSM 存折</span></div><div><b>E7</b><span>资本比率</span></div><div><b>E8</b><span>基准预测</span></div><div><b>E9</b><span>质检汇总</span></div>
+        <div><b>E10</b><span>离谱赔款</span></div><div><b>E11</b><span>跨期对账</span></div><div><b>E12</b><span>区隔排名</span></div><div><b>E13</b><span>险种结构</span></div><div class="s"><b>S1</b><span>情景设定</span></div><div class="s"><b>S2</b><span>情景赔款</span></div><div class="s"><b>S3</b><span>情景 CSM</span></div><div class="s"><b>S4</b><span>情景资本</span></div><div class="s"><b>S5</b><span>头号因素</span></div>
+      </div>
+      <div class="evfoot" data-step="1" style="--d:3"><div class="say">基本 13 条、约 960 字；设了压力情景再加 S1–S5。数字在这一步就定格了，后面的 AI 只能照抄，不能重算、不能改写。</div></div>
+    </div>
+  </section>
+
+  <!-- N4 关键词路由 -->
+  <section class="slide" data-sec="how" data-title="关键词路由：问题该取哪些证据" data-steps="2" data-ctl="router">
+    <header class="sh">
+      <div class="kick" data-rv>02 我们的办法 · 第 07 道 关键词路由 · 互动</div>
+      <h2 data-rv style="--d:1">关键词路由：先看问题里<em>有哪些词</em></h2>
+    </header>
+    <div class="body"><div class="rt11">
+      <div class="qbar hud" data-rv style="--d:2">
+        <label for="rq">提问</label><input id="rq" type="text" autocomplete="off" value="在中度压力情景下，资本会怎样？">
+        <div class="qp" id="rqp"><button data-i="0">在中度压力情景下，资本会怎样？</button><button data-i="1">赔付率为什么上升？</button><button data-i="2">明年股市会涨吗？</button><span class="rcode" style="align-self:center;margin-left:8px">也可以现场输入任意问题</span></div>
+      </div>
+      <div class="qhl" id="rqHl" data-rv style="--d:3"></div>
+      <div class="tl8" id="rtTools" data-rv style="--d:4"></div>
+      <div class="rres" id="rtRes" data-rv style="--d:5"></div>
+      <div class="rcode" data-rv style="--d:6">规则就两条：<b>先查越界词表，有一个就拒答</b>；否则<b>问题里包含哪类的关键词，就取那一类的证据</b>。按字面匹配，所以换个说法可能判错，这是下一步要升级的地方。</div>
+    </div></div>
+  </section>
+
+  <!-- N5 HY4 -->
+  <section class="slide" data-sec="how" data-title="HY4：我们改了什么" data-steps="2" data-ctl="hy4">
+    <header class="sh">
+      <div class="kick" data-rv>02 我们的办法 · 第 08 道 HY4 起草</div>
+      <h2 data-rv style="--d:1">HY4 本身没改，我们改的是<em>怎么用它</em></h2>
+    </header>
+    <div class="body">
+      <div class="hy">
+        <div class="req hud" data-rv style="--d:2">
+          <div class="hh">一次请求里发给 HY4 的全部内容（预录第 8 问）</div>
+          <div class="chips"><span>关闭思考 no_think</span><span>温度 0.3</span><span>只输出 JSON</span><span>实时调用 60 秒超时</span></div>
+          <div class="msg"><i>system · 6 条硬规则，每次都发</i><ol>
+            <li>每句话必须标证据编号，编号只能取自给定证据</li>
+            <li>数字必须与证据完全一致，不得计算、四舍五入或改单位</li>
+            <li>不得编造原因，推断要用「数据显示」「可能」</li>
+            <li>不做投资或精算的结论性承诺</li>
+            <li>证据不够就回答「证据不足，无法回答」</li>
+            <li>只输出要求的 JSON，不加任何其他文字</li></ol></div>
+          <div class="msg"><i>user · 证据 + 问题 + 输出格式</i>
+            <p><b>【证据】</b>[S1] 压力情景设定：死亡率冲击+40%，折现率变动-100bp…… [S4] 情景下期末资本代理比率 8.68%…… 共 5 条</p>
+            <p><b>【问题】</b>如果出现极端情景，最先要关注什么？</p>
+            <p class="cd">输出 {"sents":[{"t":"句子","e":["S4"]}]}；证据不足就输出 {"fallback":true}</p></div>
+        </div>
+        <div class="trace">
+          <div class="hh" data-rv style="--d:3">一次真实的「打回重写」</div>
+          <div class="tr" id="hyWait" data-rv style="--d:4"><span class="wait2">按 → 看第 1 次输出……</span></div>
+          <div class="tr f" data-step="1"><div class="tt2">第 1 次输出<em>✕ 审稿不通过</em></div>句子写了，但一个编号都没标 → 「无有效证据引用」</div>
+          <div class="tr fb" data-step="1" style="--d:3">系统自动追加：【上一版未通过校验，请修正后重新输出完整 JSON】问题：第 1 句 无有效证据引用；…… 请只使用证据中原样出现的数字，并为每句标注有效证据编号。</div>
+          <div class="tr p" data-step="2"><div class="tt2">第 2 次输出<em>✓ 4 句全部通过</em></div><ul>
+            <li>极端情景设定含死亡率冲击+40%、折现率变动-100bp等。<span class="ev">S1</span></li>
+            <li>最先关注资本代理比率8.68%，已低于内部预警线15.0%。<span class="ev">S4</span></li>
+            <li>该比率较基准15.54%下降6.86个百分点。<span class="ev">S4</span></li>
+            <li>数据显示死亡率冲击对资本比率影响最大，为-3.56个百分点。<span class="ev">S5</span></li></ul></div>
+        </div>
+      </div>
+      <div class="hyb" data-rv style="--d:6">
+        <div style="--c:var(--pk)"><b>没训练、没微调</b>模型原样调用，靠规则、证据和格式管住它</div>
+        <div style="--c:var(--am)"><b>允许它说「不知道」</b>证据不足时输出 fallback，系统转给分析师</div>
+        <div style="--c:var(--cy)"><b>课前预录，课堂回放</b>19 次真实调用存下来；实时模式经本机代理连模型网关</div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 08 审稿人 -->
+  <section class="slide" data-sec="how" data-title="审稿人怎么查" data-steps="3" data-ctl="vf">
+    <header class="sh">
+      <div class="kick" data-rv>02 我们的办法 · 第 09 道 审稿人 · 互动</div>
+      <h2 data-rv style="--d:1">审稿人怎么查：<em>每个数字都要对得上</em></h2>
+    </header>
+    <div class="body"><div class="vf" id="vf">
+      <svg class="links" id="vfLinks"></svg>
+      <div class="sent hud" data-rv style="--d:2">
+        <div class="h">写手写的句子</div>
+        <div class="tx">2026Q3 赔付率为 <b class="n k-a" data-k="a">40.5%</b>，较去年同期 <b class="n" data-k="b">37.0%</b> 上升 <b class="n" data-k="c">3.5</b> 个百分点 <span class="ev">E2</span></div>
+        <div class="tryhint" data-step="2">现场试一试：点一下 40.5%，把它改错</div>
+      </div>
+      <div></div>
+      <div class="vrow">
+        <div class="evc hud" data-rv style="--d:3">
+          <div class="h">它引用的资料 · E2</div>
+          <p>2026Q3 赔款支出 11.44 亿元，<br>赔付率 <b class="m" data-k="a">40.5%</b>，较去年同期 <b class="m" data-k="b">37.0%</b> 上升 <b class="m" data-k="c">3.5</b> 个百分点。</p>
+        </div>
+        <div class="verd" data-rv="r" style="--d:4">
+          <div class="st wait show" id="vWait"><span class="wait">审稿人待命……</span></div>
+          <div class="st ok" id="vOk"><b>✓ 通过</b><span>3 个数字都在 E2 里原样找到<br>→ 进入人工复核</span></div>
+          <div class="st no" id="vNo"><div class="stamp">拦截</div><span>「42.2」在 E2 里找不到<br>→ 退回重写，最多 3 次；还不过就换成保底版本</span></div>
+        </div>
+      </div>
+      <div class="algo" data-step="3">
+        <div><b>① 拆开</b><span>解析 JSON，取出每句的正文 t 和编号 e</span></div>
+        <div><b>② 查编号</b><span>e 里的编号必须真实存在，否则「引用了不存在的证据」</span></div>
+        <div><b>③ 去掉非数据</b><span>年份、2026Q3、[E2] 这类不算经营数字</span></div>
+        <div><b>④ 提取数字</b><span>正则表达式 <code>\d+(\.\d+)?</code> 抓出所有数字</span></div>
+        <div><b>⑤ 逐个去找</b><span>在所引证据里原样找到才算过；「4 个季度」这类结构词放行</span></div>
+      </div>
+    </div></div>
+  </section>
+
+  <!-- 07 诞生 -->
+  <section class="slide" data-sec="how" data-title="一份报告怎么诞生">
+    <header class="sh">
+      <div class="kick" data-rv>02 我们的办法 · 串一遍</div>
+      <h2 data-rv style="--d:1">串起来：跟着一个数字，看<em>一份报告怎么诞生</em></h2>
+    </header>
+    <div class="body"><div class="birth">
+      <div class="track">
+        <div class="pkt"></div>
+        <div class="stn" style="--c:#3be3ff;--at:.8s"><div class="dot">1</div><h3>计算器</h3><div class="who">确定性引擎</div><div class="art"><div>赔款 11.44 ÷ 保费 28.22<br>= <span class="k">40.5%</span></div></div></div>
+        <div class="stn" style="--c:#9b87ff;--at:2.3s"><div class="dot">2</div><h3>资料夹</h3><div class="who">证据包</div><div class="art"><div><span class="ev">E2</span> 赔付率 <span class="k">40.5%</span>，<br>去年同期 37.0%</div></div></div>
+        <div class="stn" style="--c:#ff5fa8;--at:3.9s"><span class="badge">AI 只在这一站出现</span><div class="dot">3</div><h3>写手</h3><div class="who">混元 HY4</div><div class="art"><div>「本季赔付率为 <span class="k">40.5%</span>，<br>较去年上升。」<span class="ev">E2</span></div></div></div>
+        <div class="stn" style="--c:#3ee6a4;--at:5.4s"><div class="dot">4</div><h3>审稿人</h3><div class="who">引用校验器</div><div class="art"><div><span class="k">✓</span> 40.5 在 E2 里<br>找到了</div></div></div>
+        <div class="stn" style="--c:#ffbf57;--at:7s"><div class="dot">5</div><h3>签字人</h3><div class="who">分析师 / 负责人</div><div class="art"><span class="stamp2">已签发</span></div></div>
+      </div>
+      <div class="trip">
+        <div data-rv style="--d:3;--c:var(--cy)"><b>数字</b>计算器算，随时能复算</div>
+        <div data-rv style="--d:4;--c:var(--pk)"><b>句子</b>写手写，每句都要标出处</div>
+        <div data-rv style="--d:5;--c:var(--am)"><b>责任</b>人来签字，全程留记录</div>
+      </div>
+    </div></div>
+  </section>
+
+  <!-- 10 找茬结果 -->
+  <section class="slide" data-sec="res" data-title="找茬：6 个错全找到">
+    <header class="sh">
+      <div class="kick" data-rv>03 结果 · 计算器第一件事</div>
+      <h2 data-rv style="--d:1">找茬：240 条数据里藏了 6 个错，<em>全部找到</em></h2>
+    </header>
+    <div class="body"><div class="dg">
+      <div class="dpanel hud" data-rv style="--d:2"><svg id="dots" viewBox="0 0 1010 540"></svg></div>
+      <div class="dstat">
+        <div class="bigs2">
+          <div class="s hl" data-rv style="--d:3"><b class="num"><span data-count="6">6</span><small> / 6</small></b><span>藏进去的错，全部找到</span></div>
+          <div class="s" data-rv style="--d:4"><b class="num">0</b><span>误报：没冤枉正常数据</span></div>
+          <div class="s" data-rv style="--d:5"><b class="num" data-count="1903" data-sep="1">1,903</b><span>次规则检查（5 类规则）</span></div>
+          <div class="s" data-rv style="--d:6"><b class="num"><span data-count="97.5" data-dec="1">97.5</span><small>%</small></b><span>数据健康度</span></div>
+        </div>
+        <div class="types" data-rv style="--d:7">
+          <div><b>缺了数 · 2 处</b><span>关键字段为空 <i>A-04 A-06</i></span></div>
+          <div><b>数字离谱 · 1 处</b><span>赔付率 123%，平时只有 39% <i>A-02</i></span></div>
+          <div><b>账对不上 · 3 处</b><span>存折公式差 2,910 万；两个系统保费差 4.3% <i>A-01 A-03 A-05</i></span></div>
+        </div>
+        <div class="note" data-rv style="--d:8"><b>找到后不偷偷改：</b>先标记、给个估计值，由人决定用不用。数据是模拟的，只证明流程可行。</div>
+      </div>
+    </div></div>
+  </section>
+
+  <!-- 11 算账 -->
+  <section class="slide" data-sec="res" data-title="算账：多赔的钱在哪">
+    <header class="sh">
+      <div class="kick" data-rv>03 结果 · 计算器第二件事</div>
+      <h2 data-rv style="--d:1">算账：赔款多了 1.74 亿，<em>多在哪？</em></h2>
+    </header>
+    <div class="body"><div class="attr">
+      <div class="kpis">
+        <div class="kpi" data-rv="l" style="--d:2"><span>保费收入 · 2026Q3</span><b class="num">28.22<small>亿元</small></b><i class="up-ok">▲ 比去年多 7.8%</i></div>
+        <div class="kpi" data-rv="l" style="--d:3"><span><span class="jg" style="--td:1.6s">赔付率<em>每收 100 元，赔出去多少</em></span></span><b class="num">40.5<small>元 / 100 元</small></b><i class="up-bad">去年同期 37.0 元，多赔 3.5 元</i></div>
+        <div class="kpi" data-rv="l" style="--d:4"><span>CSM（还没到手的利润）</span><b class="num">51.98<small>亿元</small></b><i style="color:var(--mute)">新存入 1.20 &lt; 取出 1.46，基本持平</i></div>
+        <div class="kpi" data-rv="l" style="--d:5"><span>家底厚度（资本比率）</span><b class="num">15.70<small>%</small></b><i class="warn">离 15% 警戒线只差 0.70——要是出点意外呢？</i></div>
+      </div>
+      <div class="chartbox hud" data-rv style="--d:3">
+        <div class="ct"><b>赔款从 9.69 亿到 11.44 亿，多出来的拆成四块</b><span>单位：亿元 · 纵轴已截断</span></div>
+        <svg id="wf" viewBox="0 0 1140 560"></svg>
+      </div>
+    </div></div>
+  </section>
+
+  <!-- 12 水箱 -->
+  <section class="slide" data-sec="res" data-title="推演：家底还够吗" data-steps="1" data-ctl="tank">
+    <header class="sh">
+      <div class="kick" data-rv>03 结果 · 计算器第三件事 · 互动</div>
+      <h2 data-rv style="--d:1">推演：如果出点意外，<em>家底还够吗？</em></h2>
+    </header>
+    <div class="body"><div class="tkw">
+      <div class="ctl hud" data-rv="l" style="--d:2">
+        <div class="h">拖一拖：如果一年内……</div>
+        <div class="sl"><div class="top"><span>去世的人变多<small>死亡率上升</small></span><b id="vM">+0%</b></div><input type="range" id="sM" min="0" max="40" step="1" value="0"></div>
+        <div class="sl"><div class="top"><span>客户提前解约<small>退保率上升</small></span><b id="vS">+0%</b></div><input type="range" id="sS" min="0" max="50" step="1" value="0"></div>
+        <div class="pre" id="pre"><button data-p="mild">温和冲击</button><button data-p="mid">中度压力</button><button data-p="sev">极端情景</button><button data-p="reset">复位</button></div>
+        <div class="nt" id="preNote">滑块只动一个因素；预设情景是引擎的完整结果，还叠加了利率下降、理赔变贵等因素。</div>
+        <div class="find" data-step="1"><b>发现：</b>去世的人变多，伤的是「家底」；客户提前解约，家底几乎不动，伤的是「未来利润」。只看一个指标，会漏掉风险。</div>
+      </div>
+      <div class="tanks" data-rv style="--d:3">
+        <div class="tk cr" id="tkA"><div class="ttl">家底厚度</div><div class="sub">资本比率 · 一年后</div>
+          <div class="vessel"><div class="clip"><div class="water" id="wA"><svg class="wave" viewBox="0 0 520 16" preserveAspectRatio="none"><path d="M0 8 Q32.5 0 65 8 T130 8 T195 8 T260 8 T325 8 T390 8 T455 8 T520 8 V16 H0Z"></path></svg></div></div><div class="wl"><span>警戒线 15%</span></div></div>
+          <div class="val" id="tA">15.54%</div><div class="dl" id="dA">基准情况</div></div>
+        <div class="tk csm" id="tkB"><div class="ttl">还没到手的利润</div><div class="sub">CSM · 一年后</div>
+          <div class="vessel"><div class="clip"><div class="water" id="wB"><svg class="wave" viewBox="0 0 520 16" preserveAspectRatio="none"><path d="M0 8 Q32.5 0 65 8 T130 8 T195 8 T260 8 T325 8 T390 8 T455 8 T520 8 V16 H0Z"></path></svg></div></div></div>
+          <div class="val" id="tB">52.78 亿</div><div class="dl" id="dB">基准情况</div></div>
+      </div>
+    </div></div>
+  </section>
+
+  <!-- 13 情景图 -->
+  <section class="slide" data-sec="res" data-title="三种情景的结果">
+    <header class="sh">
+      <div class="kick" data-rv>03 结果</div>
+      <h2 data-rv style="--d:1">三种情景：<em>中度压力下，下个季度就击穿警戒线</em></h2>
+    </header>
+    <div class="body"><div class="scn">
+      <div class="chartbox hud" data-rv style="--d:2">
+        <div class="ct"><b>家底厚度（资本比率）· 基准 vs 三种情景</b><span style="color:var(--am)">- - - 警戒线 15.0%</span></div>
+        <svg id="sc" viewBox="0 0 1060 560"></svg>
+      </div>
+      <div class="finds">
+        <div class="fd hud" data-rv="r" style="--d:4"><i>发现 01</i><h3>死亡率是家底的头号威胁</h3><p>中度压力下，死亡率单独让资本比率降 <b>2.23</b> 个百分点；利率降 0.5% 只再降 0.44。</p></div>
+        <div class="fd hud" data-rv="r" style="--d:5"><i>发现 02</i><h3>退保的伤害藏在「未来利润」里</h3><p>退保 +50%：资本比率几乎不动（+0.02），CSM 却少了 <b>1.88</b> 亿，比死亡率冲击（1.69 亿）还大。</p></div>
+        <div class="fd hud" data-rv="r" style="--d:6"><i>发现 03</i><h3>坏事叠加不是简单相加</h3><p>极端情景下，叠加效应让赔款再多 <b>3.41</b> 亿、资本比率再降 0.59 个百分点。</p></div>
+      </div>
+    </div></div>
+  </section>
+
+  <!-- 14 AI -->
+  <section class="slide" data-sec="res" data-title="写手的表现">
+    <header class="sh">
+      <div class="kick" data-rv>03 结果 · 写手</div>
+      <h2 data-rv style="--d:1">写手（混元 HY4）：<em>18 份稿子，18 份过审</em></h2>
+    </header>
+    <div class="body"><div class="ai">
+      <div class="ringbox">
+        <div class="ring18" data-rv="s" style="--d:2">
+          <svg viewBox="0 0 400 400"><circle cx="200" cy="200" r="176" fill="none" stroke="rgba(140,160,255,.14)" stroke-width="14"></circle>
+            <circle class="draw" cx="200" cy="200" r="176" fill="none" stroke="url(#gring)" stroke-width="14" style="--len:1106;--dl:.5s"></circle>
+            <defs><linearGradient id="gring" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ff5fa8"></stop><stop offset="1" stop-color="#9b87ff"></stop></linearGradient></defs></svg>
+          <div class="ctr"><div><b class="num"><span data-count="18">18</span><small>/18</small></b><span class="cap">评论 1 · 情景简报 3<br>问答 8 · 异常判断 6</span></div></div>
+        </div>
+        <div class="mini">
+          <div data-rv style="--d:3"><b class="num">19</b><span>次调用（1 次被打回重写）</span></div>
+          <div data-rv style="--d:4"><b class="num">0</b><span>次最终失败</span></div>
+          <div data-rv style="--d:5"><b class="num">14,417</b><span>tokens（约 1.4 万字）</span></div>
+          <div data-rv style="--d:6"><b class="num">5.6 秒</b><span>平均每次</span></div>
+        </div>
+      </div>
+      <div class="obs">
+        <div class="ob hud" data-rv="r" style="--d:3"><span class="n2">01</span><div><h3>审稿人真的打回过稿子</h3><p>有一次写手忘了标出处，被判「无有效引用」退回；重写后四句都有编号，才通过。</p></div></div>
+        <div class="ob hud" data-rv="r" style="--d:4"><span class="n2">02</span><div><h3>资料不够时，它不瞎编</h3><p>问「CSM 健康吗」，它回答 <q>证据不足以判断 CSM 是否健康</q>，只讲资料里有的。</p></div></div>
+        <div class="ob hud" data-rv="r" style="--d:5"><span class="n2">03</span><div><h3>越界的问题根本到不了它</h3><p>开发时「明年股市会涨吗」曾因「明年」二字被当成预测题，加了越界词表才修好。</p></div></div>
+        <div class="blind" data-rv style="--d:6"><i>审稿人的盲区</i><p><q>新业务 1.20 亿元，低于释放 0.26 亿元</q>：数字全对、能过审，但读起来像「1.20 比 0.26 还小」。<b style="color:var(--ink)">数字对 ≠ 意思对</b>，所以最后还得人看。</p></div>
+      </div>
+    </div></div>
+  </section>
+
+  <!-- 15 Demo -->
+  <section class="slide" data-sec="demo" data-title="Demo 演示" id="demoSlide">
+    <header class="sh" style="gap:12px">
+      <div class="kick" data-rv>04 Demo 演示</div>
+      <h2 data-rv style="--d:1;font-size:52px">从<em>一键生成</em>到<em>签字</em>，现场走一遍</h2>
+    </header>
+    <div class="body"><div class="demo">
+      <div class="route" data-rv="l" style="--d:2">
+        <div class="rt"><b>01</b><div>一键生成<small>看数据一站站流过：找茬→算账→写→审</small></div></div>
+        <div class="rt"><b>02</b><div>驾驶舱 · 点年金险·华南<small>哪里赔得多；虚线是预测</small></div></div>
+        <div class="rt"><b>03</b><div>找茬台 · 点 A-01<small>只标记、给估计值，不偷偷改</small></div></div>
+        <div class="rt"><b>04</b><div>CSM 存折 · 看 2026Q2<small>两根柱子对不上，就是 A-01</small></div></div>
+        <div class="rt"><b>05</b><div>推演台 · 点「中度压力」<small>家底击穿警戒线</small></div></div>
+        <div class="rt"><b>06</b><div>问答 · 中度压力 / 股市<small>一个有出处，一个被拒答</small></div></div>
+        <div class="rt"><b>07</b><div>审稿人实验室 · 模拟幻觉<small>把数改错，立刻拦截</small></div></div>
+        <div class="rt"><b>08</b><div>复核与发布 · 接受后签字<small>高风险项和评论未接受，就签不了</small></div></div>
+      </div>
+      <div class="dwrap" id="dwrap" data-rv style="--d:3">
+        <div class="dbar"><span class="url">insightdesk.local / <b>● HY4 预录 · 已内嵌，离线可用</b></span><button class="dbtn" id="dReload">重新载入</button><button class="dbtn" id="dMax">放大</button><button class="dbtn" id="dPop">新窗口</button></div>
+        <iframe id="demoFrame" title="慧报 InsightDesk Demo"></iframe>
+        <div class="ph"><div><b>LOADING</b>正在载入内嵌 Demo……</div></div>
+      </div>
+    </div></div>
+  </section>
+
+  <!-- 16 Vibe -->
+  <section class="slide" data-sec="vibe" data-title="Vibe Coding 分工">
+    <header class="sh">
+      <div class="kick" data-rv>05 幕后</div>
+      <h2 data-rv style="--d:1">用 <em>Vibe Coding</em> 做出来：两个模型，一条流水线</h2>
+      <p class="lead" data-rv style="--d:2"><span class="jg" style="--td:1.4s">Vibe Coding<em>不手写代码，用说话的方式指挥 AI 写</em></span></p>
+    </header>
+    <div class="body"><div class="lanes">
+      <div></div>
+      <div class="hd" data-rv style="--d:2"><i>11.18</i><b>前置工作</b></div>
+      <div class="hd" data-rv style="--d:3"><i>11.19 上午</i><b>引擎开发</b></div>
+      <div class="hd" data-rv style="--d:4"><i>11.19 中午</i><b>Demo 搭建</b></div>
+      <div class="hd" data-rv style="--d:5"><i>11.19 下午</i><b>报告与手册</b></div>
+      <div class="hd" data-rv style="--d:6"><i>11.23</i><b>展示页</b></div>
+      <div class="lname" data-rv="l" style="--d:3"><b>Claude Sonnet 5.5</b><span>WorkBuddy · 主力开发</span></div>
+      <div class="cell" style="grid-column:2 / 6"><div class="lbar s" style="width:100%;--dl:.6s">调研 · 方案 · 引擎 · 证据层 · Demo 7 模块 · 评审修订 · 报告 · 手册</div></div>
+      <div class="cell"></div>
+      <div class="lname" data-rv="l" style="--d:4"><b>Claude Opus 5.5</b><span>WorkBuddy · 视觉与动效</span></div>
+      <div class="cell"></div><div class="cell"></div><div class="cell"></div><div class="cell"></div>
+      <div class="cell"><div class="lbar o" style="width:100%;--dl:1.4s">展示 HTML</div></div>
+      <div class="lname" data-rv="l" style="--d:5"><b>混元 HY4</b><span>产品里的「写手」</span></div>
+      <div class="cell"></div>
+      <div class="cell" style="grid-column:3 / 5"><div class="lbar h" style="width:100%;--dl:1s">预录 19 次调用 · 18 份全部过审</div></div>
+      <div class="cell"></div><div class="cell"></div>
+      <div class="lname" data-rv="l" style="--d:6"><b style="font-size:21px;color:var(--mute)">产出</b></div>
+      <div class="arts" data-rv style="--d:6"><span>选题与痛点清单</span><span>四条原则</span><span>五层架构</span></div>
+      <div class="arts" data-rv style="--d:7"><span>engine.js</span><span>evidence.js</span><span>gen_cache.js</span></div>
+      <div class="arts" data-rv style="--d:8"><span>InsightDesk.html</span><span>7 个模块</span><span>5 处缺陷修复</span></div>
+      <div class="arts" data-rv style="--d:9"><span>产品报告 .docx</span><span>使用手册 .docx</span><span>7 张图表</span></div>
+      <div class="arts" data-rv style="--d:10"><span>课堂展示</span><span>Demo 离线内嵌</span></div>
+    </div></div>
+    <div class="vstats" data-rv style="--d:9">
+      <div><b class="num" id="vsSess">10</b><span>个会话</span></div>
+      <div><b class="num" id="vsTurns">775</b><span>轮对话</span></div>
+      <div><b class="num">≈3,000</b><span>行源码</span></div>
+      <div><b class="num">3</b><span>份交付物 + 1 个展示页</span></div>
+    </div>
+  </section>
+
+  <!-- 17 账单 -->
+  <section class="slide tight" data-sec="vibe" data-title="Token 与金额">
+    <header class="sh" style="gap:12px">
+      <div class="kick" data-rv>05 幕后 · 成本</div>
+      <h2 data-rv style="--d:1;font-size:52px">一个完整产品，<em id="hCost">$124</em> 的 token</h2>
+    </header>
+    <div class="bill">
+      <div class="sum4">
+        <div class="s hud" data-rv style="--d:2"><span>总 Token</span><b class="num" id="sTok">—</b><em>token 是 AI 的计费单位，约等于一个字</em></div>
+        <div class="s hud" data-rv style="--d:3"><span>总费用</span><b class="num" id="sUsd">—</b><em id="sCny">—</em></div>
+        <div class="s hud" data-rv style="--d:4"><span>缓存命中率</span><b class="num" id="sHit">—</b><em>重复读取的背景资料，按一折计费</em></div>
+        <div class="s hud" data-rv style="--d:5"><span>费用构成（按模型）</span><div class="split" id="sSplit"></div><div class="legend" id="sLegend"></div></div>
+      </div>
+      <div class="term" data-rv style="--d:4">
+        <div class="tb"><span class="d"></span><span class="d"></span><span class="d"></span><span class="ttl">workbuddy — usage report</span><span class="r">计价：USD / 百万 tokens</span></div>
+        <div class="tbody" id="termPre"></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 18 局限 -->
+  <section class="slide" data-sec="end" data-title="它还不完美">
+    <header class="sh">
+      <div class="kick" data-rv>收尾</div>
+      <h2 data-rv style="--d:1">它还<em>不完美</em>，下一步这样走</h2>
+    </header>
+    <div class="body"><div class="lim">
+      <div>
+        <div class="ttl" data-rv style="--d:2">局限</div>
+        <div class="lims">
+          <div data-rv="l" style="--d:3"><b>数据是模拟的</b><span>找茬准不准、预测准不准，只能说明流程走得通</span></div>
+          <div data-rv="l" style="--d:4"><b>保险规则简化了</b><span>没有合同组、风险调整、再保险；资本比率不是监管口径</span></div>
+          <div data-rv="l" style="--d:5"><b>审稿人只查数字</b><span>查不出漏写、跑题、夸大因果</span></div>
+          <div data-rv="l" style="--d:6"><b>判断题型靠关键词</b><span>换个说法就可能判错，应换成意图分类 + 白名单</span></div>
+          <div data-rv="l" style="--d:7"><b>样本少</b><span>18 份稿子，还不足以说明稳定的通过率</span></div>
+        </div>
+      </div>
+      <div>
+        <div class="ttl" data-rv style="--d:2">落地四步</div>
+        <div class="road">
+          <div class="r" data-rv="r" style="--d:3"><b>0</b><div><h3>陪跑 · 1–2 个季度</h3><p>接入真实数据，和人工报表并行，只对比不上线</p></div></div>
+          <div class="r" data-rv="r" style="--d:4"><b>1</b><div><h3>帮写初稿</h3><p>分析师用找茬台和评论草稿，逐句确认</p></div></div>
+          <div class="r" data-rv="r" style="--d:5"><b>2</b><div><h3>接入审批</h3><p>复核、签字、日志接入公司内部流程</p></div></div>
+          <div class="r" data-rv="r" style="--d:6"><b>3</b><div><h3>扩到监管报告</h3><p>偿付能力报告说明、监管问询的数字溯源</p></div></div>
+        </div>
+      </div>
+    </div></div>
+  </section>
+
+  <!-- 19 结尾 -->
+  <section class="slide" data-sec="end" data-title="结论 · Q&amp;A">
+    <div class="end">
+      <div class="kick" data-rv>结论</div>
+      <div class="l3">
+        <div data-rv style="--d:1"><span>数字</span>交给<em>计算器</em>，</div>
+        <div data-rv style="--d:3"><span>句子</span>交给<em>写手</em>，</div>
+        <div data-rv style="--d:5"><span>签字</span>留给<em>人</em>。</div>
+      </div>
+      <div class="thx" data-rv style="--d:7"><b>谢谢，欢迎提问</b><span>慧报 INSIGHTDESK · Q&amp;A</span></div>
+    </div>
+  </section>
+</div></div>
+
+<div id="notes"><div class="nh"><span id="nTitle">—</span><b id="nTime">00:00</b></div><div id="nBody"></div><div class="keys">← → 翻页 · G 总览 · N 讲稿 · F 全屏 · R 重置计时</div></div>
+<div id="grid"><div class="gh">全部页面 · 点击跳转（G 关闭）</div><div class="gg" id="gridList"></div></div>
+
+<script>
+window.USAGE = /*__USAGE__*/null;
+window.SPEECH = /*__SPEECH__*/null;
+</script>
+<script type="text/plain" id="demoSrc">__DEMO_B64__</script>
+<script>
+(function () {
+  const $ = (s, r = document) => r.querySelector(s), $$ = (s, r = document) => Array.from(r.querySelectorAll(s));
+  const stage = $('#stage'), slides = $$('.slide'), N = slides.length;
+  const SEC = { intro: '开场', bg: '背景', how: '我们的办法', res: '结果', demo: 'Demo', vibe: '幕后', end: '收尾' };
+  const NS = 'http://www.w3.org/2000/svg';
+  function el(tag, attrs, parent, text) { const e = document.createElementNS(NS, tag); for (const k in attrs) e.setAttribute(k, attrs[k]); if (text != null) e.textContent = text; parent && parent.appendChild(e); return e; }
+  const scale = () => stage.getBoundingClientRect().width / 1920;
+
+  function fit() { const s = Math.min(innerWidth / 1920, innerHeight / 1080); stage.style.transform = `scale(${s})`; }
+  addEventListener('resize', () => { fit(); CTL.vf && CTL.vf.redraw(); }); fit();
+
+  /* 进度条 / 总览 */
+  const groups = []; slides.forEach((s, i) => { const k = s.dataset.sec; const g = groups[groups.length - 1]; if (g && g.k === k) g.idx.push(i); else groups.push({ k, idx: [i] }); });
+  $('#prog').innerHTML = groups.map((g, gi) => `<div class="seg" data-g="${gi}" style="--n:${g.idx.length}"><div class="bar"><i></i></div><div class="lb">${SEC[g.k]}</div></div>`).join('');
+  $$('#prog .seg').forEach(e => e.onclick = () => go(groups[+e.dataset.g].idx[0]));
+  $('#gridList').innerHTML = slides.map((s, i) => `<div class="gi" data-i="${i}"><i>${String(i + 1).padStart(2, '0')} · ${SEC[s.dataset.sec]}</i><b>${s.dataset.title}</b></div>`).join('');
+  $$('#gridList .gi').forEach(e => e.onclick = () => { go(+e.dataset.i); toggleGrid(false); });
+  function toggleGrid(v) { const g = $('#grid'); g.classList.toggle('show', v ?? !g.classList.contains('show')); $$('#gridList .gi').forEach((e, i) => e.classList.toggle('cur', i === cur)); }
+
+  /* 打字效果 */
+  (function splitChars(root) { let i = 0; (function walk(n) { Array.from(n.childNodes).forEach(c => { if (c.nodeType === 3) { const f = document.createDocumentFragment(); for (const ch of c.textContent) { const s = document.createElement('span'); s.className = 'ch'; s.style.setProperty('--i', i++); s.textContent = ch; f.appendChild(s); } c.replaceWith(f); } else if (c.nodeType === 1 && !c.classList.contains('fix')) walk(c); }); })(root); })($('#halluTxt'));
+
+  function countUp(e) {
+    const to = +e.dataset.count, from = +(e.dataset.from || 0), dec = +(e.dataset.dec || 0), sep = e.dataset.sep, t0 = performance.now(), dur = 1600 + Math.min(900, to);
+    const f = v => sep ? Number(v.toFixed(dec)).toLocaleString('en-US', { minimumFractionDigits: dec, maximumFractionDigits: dec }) : v.toFixed(dec);
+    (function tick(t) { const p = Math.min(1, (t - t0) / dur), k = 1 - Math.pow(1 - p, 4); e.textContent = f(from + (to - from) * k); if (p < 1) requestAnimationFrame(tick); })(t0);
+  }
+
+  /* 翻页 */
+  const CTL = {};
+  let cur = -1, step = 0;
+  const maxStep = i => +(slides[i].dataset.steps || 0);
+  function applyStep() { $$('[data-step]', slides[cur]).forEach(e => e.classList.toggle('shown', +e.dataset.step <= step)); const c = CTL[slides[cur].dataset.ctl]; c && c.step && c.step(step); }
+  function go(i, st = 0) {
+    i = Math.max(0, Math.min(N - 1, i));
+    if (i === cur) { step = st; applyStep(); return; }
+    const prev = slides[cur];
+    if (prev) { prev.classList.remove('on'); prev.classList.add('out'); setTimeout(() => prev.classList.remove('out'), 750); }
+    cur = i; step = st;
+    const s = slides[i]; s.classList.remove('out'); void s.offsetWidth; s.classList.add('on');
+    document.body.dataset.sec = s.dataset.sec;
+    $('#secName').textContent = SEC[s.dataset.sec];
+    $('#pgNo').innerHTML = `${String(i + 1).padStart(2, '0')} <i>/ ${N}</i>`;
+    groups.forEach((g, gi) => { const seg = $$('#prog .seg')[gi]; seg.querySelector('i').style.setProperty('--p', g.idx.filter(x => x <= i).length / g.idx.length); seg.classList.toggle('cur', g.idx.includes(i)); });
+    $$('[data-count]', s).forEach(e => setTimeout(() => countUp(e), 350));
+    const c = CTL[s.dataset.ctl]; c && c.enter && c.enter(st);
+    if (s.querySelector('#termPre')) runTerm();
+    applyStep(); renderNotes();
+    history.replaceState(null, '', '#' + (i + 1));
+    if (Math.abs(i - demoIdx) <= 1) loadDemo();
+  }
+  function next() { if (step < maxStep(cur)) { step++; applyStep(); } else if (cur < N - 1) go(cur + 1); }
+  function prev() { if (step > 0) { step--; applyStep(); } else if (cur > 0) go(cur - 1, maxStep(cur - 1)); }
+  $('#btnNext').onclick = next; $('#btnPrev').onclick = prev;
+
+  function onKey(e) {
+    if (e.target.matches && e.target.matches('input,textarea,select')) return;
+    const k = e.key;
+    if (['ArrowRight', 'PageDown', ' ', 'Enter'].includes(k)) { e.preventDefault(); next(); }
+    else if (['ArrowLeft', 'PageUp', 'Backspace'].includes(k)) { e.preventDefault(); prev(); }
+    else if (k === 'Home') go(0); else if (k === 'End') go(N - 1);
+    else if (k === 'g' || k === 'G') toggleGrid();
+    else if (k === 'n' || k === 'N') $('#notes').classList.toggle('show');
+    else if (k === 'f' || k === 'F') { document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen().catch(() => {}); }
+    else if (k === 'r' || k === 'R') t0 = Date.now();
+    else if (k === 'Escape') { toggleGrid(false); setMax(false); }
+  }
+  document.addEventListener('keydown', onKey);
+
+  /* 讲稿备注 */
+  let t0 = Date.now();
+  function renderNotes() {
+    const sp = window.SPEECH && window.SPEECH[cur];
+    if (!sp) { $('#nTitle').textContent = `${String(cur + 1).padStart(2, '0')} · ${slides[cur].dataset.title}`; $('#nBody').textContent = ''; return; }
+    $('#nTitle').textContent = `${String(cur + 1).padStart(2, '0')} · ${sp.title} · 建议 ${sp.min}′ · 累计 ${sp.cum}`;
+    $('#nBody').innerHTML = sp.paras.map(x => `<p class="${x.k === 'act' ? 'act' : 'sp'}"></p>`).join('');
+    $$('#nBody p').forEach((e, i) => e.textContent = (sp.paras[i].k === 'act' ? '操作：' : '') + sp.paras[i].t);
+    $('#notes').scrollTop = 0;
+  }
+  setInterval(() => { const s = Math.floor((Date.now() - t0) / 1000); $('#nTime').textContent = String(Math.floor(s / 60)).padStart(2, '0') + ':' + String(s % 60).padStart(2, '0'); }, 1000);
+
+  /* ---------- 原料：240 小格 ---------- */
+  (function () {
+    const HIT = { '6,13': 1, '0,11': 1, '8,13': 1, '7,12': 1, '8,12': 1, '13,10': 1 }; let h = '';
+    for (let r = 0; r < 16; r++) for (let c = 0; c < 15; c++) h += `<i class="${HIT[r + ',' + c] ? 'x' : ''}" style="--dl:${(0.5 + (r * 15 + c) * 0.006).toFixed(3)}s"></i>`;
+    $('#mgrid').innerHTML = h;
+  })();
+
+  /* ---------- 十道工序：逐道点亮 ---------- */
+  (function () {
+    let tm = null; const ws = () => $$('#p10 .w10');
+    CTL.flow10 = { enter() { clearInterval(tm); let k = 0; ws().forEach(w => w.classList.remove('act')); setTimeout(() => { tm = setInterval(() => { if (slides[cur].dataset.ctl !== 'flow10') { clearInterval(tm); ws().forEach(w => w.classList.remove('act')); return; } ws().forEach((w, i) => w.classList.toggle('act', i === k % 10)); k++; }, 1100); }, 1800); } };
+  })();
+
+  /* ---------- 关键词路由（与 engine/evidence.js 中 IDK.TOOLS / IDK.plan 同一份规则） ---------- */
+  (function () {
+    const TOOLS = [
+      { name: '经营概览', ev: ['E1', 'E2', 'E5', 'E13'], kw: ['概览', '总体', '整体', '保费', '规模', '经营', '怎么样', '总结', '险种', '产品'] },
+      { name: '赔付归因', ev: ['E2', 'E3', 'E4', 'E12'], kw: ['赔付', '赔款', '理赔', '死亡率', '归因', '原因', '为什么', '驱动', '赔付率', '区域', '区隔', '最高'] },
+      { name: 'CSM 变动', ev: ['E6'], kw: ['csm', '合同服务边际', '边际', '释放', '新业务', '新单'] },
+      { name: '资本监控', ev: ['E7', 'E8'], kw: ['资本', '偿付', '预警', '充足', '比率'] },
+      { name: '基准预测', ev: ['E8', 'E1', 'E2'], kw: ['预测', '未来', '展望', '下季', '趋势'] },
+      { name: '数据质检', ev: ['E9', 'E10', 'E11'], kw: ['质检', '异常', '数据质量', '对账', '缺失', '离群', '错误', '可靠', '可信'] },
+      { name: '情景压力', ev: ['S1', 'S2', 'S3', 'S4', 'S5'], kw: ['情景', '压力测试', '压力情景', '冲击', '假设', '如果', '极端', '敏感'] }
+    ];
+    const OUT = ['股市', '股票', '大盘', '基金', '房价', '天气', '彩票', '比特币', '汇率', '油价', '选举', '八卦'];
+    const PRE = ['在中度压力情景下，资本会怎样？', '赔付率为什么上升？', '明年股市会涨吗？'];
+    const esc = t => t.replace(/[&<>]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' }[c]));
+    function mark(q, words, cls) {
+      const hit = new Array(q.length).fill(0), ql = q.toLowerCase();
+      words.forEach(w => { let i = ql.indexOf(w); while (i >= 0) { for (let j = i; j < i + w.length; j++) hit[j] = 1; i = ql.indexOf(w, i + 1); } });
+      let o = '', on = false; for (let i = 0; i < q.length; i++) { if (hit[i] && !on) { o += `<mark class="${cls}">`; on = true; } if (!hit[i] && on) { o += '</mark>'; on = false; } o += esc(q[i]); } return o + (on ? '</mark>' : '');
+    }
+    function run(q) {
+      const ql = q.toLowerCase(), outHit = OUT.filter(k => ql.includes(k));
+      const picked = outHit.length ? [] : TOOLS.filter(t => t.kw.some(k => ql.includes(k)));
+      const words = outHit.length ? outHit : [].concat(...picked.map(t => t.kw.filter(k => ql.includes(k))));
+      $('#rqHl').innerHTML = q ? mark(q, words, outHit.length ? 'o' : '') : '';
+      $('#rtTools').innerHTML = TOOLS.map(t => { const on = picked.includes(t); return `<div class="tc${on ? ' on' : ''}"><h4>${t.name}<small>${t.ev.length > 3 ? t.ev[0] + '–' + t.ev[t.ev.length - 1] : t.ev.join(' ')}</small></h4><p>${t.kw.slice(0, 8).map(k => ql.includes(k) ? `<u>${k}</u>` : k).join('、')}</p></div>`; }).join('')
+        + `<div class="tc out${outHit.length ? ' on' : ''}"><h4>越界词表<small>拒答</small></h4><p>${OUT.map(k => ql.includes(k) ? `<u>${k}</u>` : k).join('、')}</p></div>`;
+      const r = $('#rtRes'); r.className = 'rres';
+      if (outHit.length) { r.classList.add('bad'); r.innerHTML = `命中越界词「${outHit.join('、')}」→ <b>不调用模型</b>，直接回复「超出报表范围」，并转交分析师`; }
+      else if (!picked.length) { r.classList.add('bad'); r.innerHTML = '没有命中任何一类 → <b>不调用模型</b>，受控兜底，转交分析师'; }
+      else { const ids = [...new Set([].concat(...picked.map(t => t.ev)))].sort((a, b) => (a[0] === b[0] ? +a.slice(1) - +b.slice(1) : a[0] === 'E' ? -1 : 1)); r.classList.add('ok'); r.innerHTML = `命中「${picked.map(t => t.name).join('」「')}」→ 只把这 <b>${ids.length}</b> 条交给写手：${ids.map(i => `<span class="ev">${i}</span>`).join('')}<span class="rcode">（全部共 18 条）</span>`; }
+      $$('#rqp button').forEach(b => b.classList.toggle('on', PRE[+b.dataset.i] === q));
+    }
+    const inp = $('#rq');
+    inp.addEventListener('input', () => run(inp.value.trim()));
+    inp.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === 'Escape') inp.blur(); });
+    $$('#rqp button').forEach(b => b.onclick = () => { inp.value = PRE[+b.dataset.i]; run(inp.value); b.blur(); });
+    CTL.router = { enter(s) { inp.value = PRE[s || 0]; run(inp.value); }, step(s) { inp.value = PRE[s]; run(inp.value); } };
+    run(inp.value);
+  })();
+
+  /* ---------- HY4 重写过程 ---------- */
+  CTL.hy4 = { step(s) { $('#hyWait').style.display = s >= 1 ? 'none' : ''; }, enter(s) { this.step(s || 0); } };
+
+  /* ---------- 05 找茬 ---------- */
+  CTL.hallu = {
+    enter() { const t = $('#halluTxt'), g = t.closest('.gen'); t.classList.remove('typed'); g.classList.remove('flag', 'flag2'); void t.offsetWidth; setTimeout(() => t.classList.add('typed'), 600); },
+    step(st) { const g = $('#halluTxt').closest('.gen'); g.classList.toggle('flag', st >= 1); g.classList.toggle('flag2', st >= 2); g.querySelector('.live').textContent = st >= 1 ? '已对照真实数据' : '生成中'; $('.prompt').classList.toggle('gone', st >= 2); }
+  };
+
+  /* ---------- 08 审稿人 ---------- */
+  (function () {
+    const vf = $('#vf'), svg = $('#vfLinks'); let st = 0, bad = false, timer = null;
+    const na = vf.querySelector('.n.k-a');
+    function draw() {
+      svg.innerHTML = ''; if (st < 1) return;
+      const k = scale(), base = vf.getBoundingClientRect();
+      ['a', 'b', 'c'].forEach((key, i) => {
+        const a = vf.querySelector(`.n[data-k="${key}"]`).getBoundingClientRect(), b = vf.querySelector(`.m[data-k="${key}"]`).getBoundingClientRect();
+        const x1 = (a.left + a.width / 2 - base.left) / k, y1 = (a.bottom - base.top) / k + 4, x2 = (b.left + b.width / 2 - base.left) / k, y2 = (b.top - base.top) / k - 4;
+        const isBad = bad && key === 'a';
+        const p = el('path', { d: `M${x1} ${y1} C${x1} ${y1 + 60},${x2} ${y2 - 60},${x2} ${y2}`, fill: 'none', stroke: isBad ? '#ff5a6e' : '#3ee6a4', 'stroke-width': 2.5 }, svg);
+        if (isBad) { p.setAttribute('stroke-dasharray', '8 8'); const mx = (x1 + x2) / 2, my = (y1 + y2) / 2; el('circle', { cx: mx, cy: my, r: 16, fill: '#04071a', stroke: '#ff5a6e', 'stroke-width': 2 }, svg); el('text', { x: mx, y: my + 7, fill: '#ff5a6e', 'font-size': 22, 'font-weight': 700, 'text-anchor': 'middle' }, svg, '×'); }
+        else { const L = p.getTotalLength(); p.style.strokeDasharray = L; p.style.strokeDashoffset = L; p.style.transition = `stroke-dashoffset .8s ease ${i * .25}s`; requestAnimationFrame(() => requestAnimationFrame(() => p.style.strokeDashoffset = 0)); el('circle', { cx: x2, cy: y2, r: 5, fill: '#3ee6a4' }, svg); }
+      });
+    }
+    function render() {
+      vf.classList.toggle('s1', st >= 1); vf.classList.toggle('s2', st >= 2);
+      na.textContent = bad ? '42.2%' : '40.5%'; na.classList.toggle('bad', bad);
+      vf.querySelector('.m[data-k="a"]').classList.toggle('miss', bad);
+      $('#vWait').classList.toggle('show', st < 1); $('#vOk').classList.toggle('show', st >= 1 && !bad); $('#vNo').classList.toggle('show', st >= 1 && bad);
+      draw();
+    }
+    na.addEventListener('click', () => { if (st >= 2) { bad = !bad; render(); } });
+    CTL.vf = {
+      enter(s) { bad = false; st = s; clearTimeout(timer); svg.innerHTML = ''; timer = setTimeout(() => { if (st >= 2) bad = true; render(); }, 1300); render(); svg.innerHTML = ''; },
+      step(s) { const prevSt = st; st = s; if (s < 2) bad = false; if (s >= 2 && prevSt < 2) { render(); clearTimeout(timer); timer = setTimeout(() => { bad = true; render(); }, 700); return; } render(); },
+      redraw() { if (slides[cur] && slides[cur].dataset.ctl === 'vf') draw(); }
+    };
+  })();
+
+  /* ---------- 09 CSM 小桥图 ---------- */
+  (function () {
+    const svg = $('#csmMini'), D = [['期初', 51.94, 'b'], ['新业务', 1.20], ['利息', .39], ['调整', -.09], ['释放', -1.46], ['期末', 51.98, 'b']];
+    const lo = 51.4, hi = 53.7, H = 150, T = 18, B = 26, y = v => T + (hi - v) / (hi - lo) * (H - T - B), slot = 520 / 6, bw = slot * .56; let acc = 0;
+    D.forEach((d, i) => {
+      const x = slot * i + (slot - bw) / 2; let y0, y1, col;
+      if (d[2]) { y0 = y(lo); y1 = y(d[1]); acc = d[1]; col = i ? '#9b87ff' : '#5b6bd8'; }
+      else { const a2 = acc + d[1]; y0 = y(Math.min(acc, a2)); y1 = y(Math.max(acc, a2)); y0 = Math.max(y0, y1 + 3); col = d[1] > 0 ? '#3ee6a4' : '#ff5fa8'; const t = y1; y1 = Math.min(y(acc), y(a2)); y0 = Math.max(y(acc), y(a2)); acc = a2; }
+      el('rect', { x, y: y1, width: bw, height: Math.max(3, y0 - y1), fill: col, class: 'grow', style: `--dl:${.6 + i * .2}s` }, svg);
+      el('text', { x: x + bw / 2, y: H - 6, fill: '#9aa3c6', 'font-size': 15, 'text-anchor': 'middle' }, svg, d[0]);
+    });
+  })();
+
+  /* ---------- 10 点阵 ---------- */
+  (function () {
+    const svg = $('#dots'), X0 = 190, X1 = 980, Y0 = 26, dy = 29.5, dx = (X1 - X0) / 14;
+    const HIT = { '6,13': 'A-01', '0,11': 'A-02', '8,13': 'A-03', '7,12': 'A-04', '8,12': 'A-05', '13,10': 'A-06' };
+    const G = ['定期寿险', '终身寿险', '万能险', '年金险'];
+    G.forEach((g, gi) => {
+      const ya = Y0 + gi * 4 * dy, yb = ya + 3 * dy;
+      el('text', { x: 20, y: (ya + yb) / 2 + 8, fill: '#9aa3c6', 'font-size': 22 }, svg, g);
+      el('path', { d: `M150 ${ya - 6} H160 V${yb + 6} H150`, fill: 'none', stroke: 'rgba(140,160,255,.3)' }, svg);
+    });
+    ['2023', '2024', '2025', '2026'].forEach((t, i) => el('text', { x: X0 + i * 4 * dx, y: Y0 + 16 * dy + 18, fill: '#5f6892', 'font-size': 18, 'text-anchor': 'middle' }, svg, t + 'Q1'));
+    el('text', { x: X1, y: Y0 + 16 * dy + 18, fill: '#5f6892', 'font-size': 18, 'text-anchor': 'middle' }, svg, '2026Q3');
+    for (let r = 0; r < 16; r++) for (let c = 0; c < 15; c++) {
+      const x = X0 + c * dx, yy = Y0 + r * dy, key = r + ',' + c, dl = (0.8 + (x - 165) / 830 * 2.6).toFixed(2) + 's';
+      el('circle', { cx: x, cy: yy, r: HIT[key] ? 8 : 6, class: 'dt' + (HIT[key] ? ' hit' : ''), style: `--dl:${dl}` }, svg);
+      if (HIT[key]) {
+        el('circle', { cx: x, cy: yy, r: 8, class: 'ping', style: `--dl:${dl}` }, svg);
+        el('text', { x: x + (key === '8,12' || key === '7,12' ? -14 : 14), y: yy - 11, fill: '#ff8a9a', 'font-size': 15, 'font-family': 'monospace', 'text-anchor': key === '8,12' || key === '7,12' ? 'end' : 'start', class: 'fade', style: `--dl:${dl}` }, svg, HIT[key]);
+      }
+    }
+    const g = el('g', { class: 'scanl' }, svg);
+    el('rect', { x: 140, y: 6, width: 26, height: 16 * dy, fill: 'url(#scanG)' }, g);
+    const defs = el('defs', {}, svg), lg = el('linearGradient', { id: 'scanG', x1: 0, x2: 1 }, defs);
+    el('stop', { offset: 0, 'stop-color': 'rgba(255,95,168,0)' }, lg); el('stop', { offset: 1, 'stop-color': 'rgba(255,95,168,.75)' }, lg);
+  })();
+
+  /* ---------- 11 瀑布图 ---------- */
+  (function () {
+    const svg = $('#wf'), W = 1140, H = 560, L = 70, R = 20, T = 50, B = 90, lo = 9.0, hi = 11.7, y = v => T + (hi - v) / (hi - lo) * (H - T - B);
+    for (let v = 9.0; v <= 11.51; v += 0.5) { el('line', { x1: L, x2: W - R, y1: y(v), y2: y(v), stroke: 'rgba(140,160,255,.12)' }, svg); el('text', { x: L - 14, y: y(v) + 7, fill: '#5f6892', 'font-size': 19, 'text-anchor': 'end' }, svg, v.toFixed(1)); }
+    const D = [{ l: '去年同期', v: 9.69, t: 'b' }, { l: '客户变多', s: '业务规模', v: .78 }, { l: '去世的人变多', s: '死亡率', v: .61 }, { l: '趋势', s: '趋势与严重度', v: .02 }, { l: '其他', s: '其他因素', v: .33 }, { l: '今年 Q3', v: 11.44, t: 'e' }];
+    const defs = el('defs', {}, svg);
+    const g1 = el('linearGradient', { id: 'gb', x1: 0, y1: 0, x2: 0, y2: 1 }, defs); el('stop', { offset: 0, 'stop-color': '#5b6bd8' }, g1); el('stop', { offset: 1, 'stop-color': '#2a2f6e' }, g1);
+    const g2 = el('linearGradient', { id: 'ge', x1: 0, y1: 0, x2: 0, y2: 1 }, defs); el('stop', { offset: 0, 'stop-color': '#3be3ff' }, g2); el('stop', { offset: 1, 'stop-color': '#1d4c8f' }, g2);
+    const n = D.length, slot = (W - L - R) / n, bw = slot * .5; let acc = 0;
+    D.forEach((d, i) => {
+      const x = L + slot * i + (slot - bw) / 2; let y0, y1, col;
+      if (d.t) { y0 = y(lo); y1 = y(d.v); if (d.t === 'b') acc = d.v; col = d.t === 'b' ? 'url(#gb)' : 'url(#ge)'; }
+      else { y0 = y(acc); y1 = y(acc + d.v); acc += d.v; col = ['', '#ff5fa8', '#ff7fbd', '#c56aa8', '#9b87ff'][i]; }
+      const dl = (.5 + i * .22) + 's';
+      el('rect', { x, y: y1, width: bw, height: Math.max(3, y0 - y1), fill: col, class: 'grow', style: `--dl:${dl}` }, svg);
+      if (i < n - 1) el('line', { x1: x + bw, x2: x + slot, y1: y(acc), y2: y(acc), stroke: 'rgba(255,255,255,.35)', 'stroke-dasharray': '4 5', class: 'fade', style: `--dl:${dl}` }, svg);
+      el('text', { x: x + bw / 2, y: y1 - 14, fill: d.t ? '#eaeefc' : '#ffb3d6', 'font-size': d.t ? 30 : 28, 'font-weight': 600, 'text-anchor': 'middle', class: 'fade', style: `--dl:${(.9 + i * .22)}s;font-family:var(--num)` }, svg, d.t ? d.v.toFixed(2) : '+' + d.v.toFixed(2));
+      el('text', { x: x + bw / 2, y: H - B + 38, fill: '#eaeefc', 'font-size': 21, 'text-anchor': 'middle' }, svg, d.l);
+      if (d.s) el('text', { x: x + bw / 2, y: H - B + 66, fill: '#5f6892', 'font-size': 17, 'text-anchor': 'middle' }, svg, d.s);
+    });
+    const bx = L + slot + (slot - bw) / 2, ex = L + slot * 4 + (slot - bw) / 2 + bw;
+    el('path', { d: `M${bx} ${T - 2} H${ex}`, stroke: '#ff5fa8', 'stroke-width': 1.5, fill: 'none', class: 'fade', style: '--dl:2s' }, svg);
+    el('text', { x: (bx + ex) / 2, y: T - 14, fill: '#ff5fa8', 'font-size': 22, 'text-anchor': 'middle', class: 'fade', style: '--dl:2s' }, svg, '多出 1.74 亿：客户变多 + 去世的人变多 ≈ 八成');
+  })();
+
+  /* ---------- 12 水箱 ---------- */
+  (function () {
+    const sM = $('#sM'), sS = $('#sS'); let preset = null;
+    const P = { mild: { m: 10, s: 0, cr: 14.43, csm: 51.89 }, mid: { m: 25, s: 50, cr: 12.89, csm: 48.84 }, sev: { m: 40, s: 0, cr: 8.68, csm: 46.48 } };
+    function upd() {
+      const m = +sM.value, s = +sS.value;
+      sM.style.setProperty('--p', m / 40 * 100 + '%'); sS.style.setProperty('--p', s / 50 * 100 + '%');
+      $('#vM').textContent = '+' + m + '%'; $('#vS').textContent = '+' + s + '%';
+      let cr = 15.54 - 0.0890 * m + 0.0004 * s, csm = 52.78 - 0.0677 * m - 0.0376 * s;
+      if (preset) { cr = P[preset].cr; csm = P[preset].csm; }
+      $('#wA').style.setProperty('--lv', Math.max(2, (cr - 6) / 12 * 100) + '%');
+      $('#wB').style.setProperty('--lv', Math.max(2, (csm - 40) / 16 * 100) + '%');
+      $('#tA').textContent = cr.toFixed(2) + '%'; $('#tB').textContent = csm.toFixed(2) + ' 亿';
+      const dA = cr - 15.54, dB = csm - 52.78;
+      $('#dA').textContent = Math.abs(dA) < .005 ? '基准情况' : `比基准 ${dA > 0 ? '+' : '−'}${Math.abs(dA).toFixed(2)} 个百分点`;
+      $('#dB').textContent = Math.abs(dB) < .005 ? '基准情况' : `比基准 ${dB > 0 ? '+' : '−'}${Math.abs(dB).toFixed(2)} 亿`;
+      $('#tkA').classList.toggle('bad', cr < 15);
+      $$('#pre button').forEach(b => b.classList.toggle('on', b.dataset.p === preset));
+    }
+    [sM, sS].forEach(s => { s.addEventListener('input', () => { preset = null; upd(); }); s.addEventListener('change', () => s.blur()); s.addEventListener('pointerup', () => s.blur()); });
+    $$('#pre button').forEach(b => b.onclick = () => { const p = b.dataset.p; if (p === 'reset') { preset = null; sM.value = 0; sS.value = 0; } else { preset = p; sM.value = P[p].m; sS.value = P[p].s; } upd(); b.blur(); });
+    CTL.tank = { enter() { preset = null; sM.value = 0; sS.value = 0; upd(); } };
+    upd();
+  })();
+
+  /* ---------- 13 情景路径 ---------- */
+  (function () {
+    const svg = $('#sc'), W = 1060, H = 560, L = 80, R = 150, T = 20, B = 60, Q = ['2026Q3', '2026Q4', '2027Q1', '2027Q2', '2027Q3'];
+    const lo = 8, hi = 16.5, x = i => L + i * (W - L - R) / (Q.length - 1), y = v => T + (hi - v) / (hi - lo) * (H - T - B);
+    for (let v = 8; v <= 16; v += 2) { el('line', { x1: L, x2: W - R, y1: y(v), y2: y(v), stroke: 'rgba(140,160,255,.12)' }, svg); el('text', { x: L - 14, y: y(v) + 7, fill: '#5f6892', 'font-size': 19, 'text-anchor': 'end' }, svg, v + '%'); }
+    Q.forEach((q, i) => el('text', { x: x(i), y: H - B + 40, fill: '#9aa3c6', 'font-size': 19, 'text-anchor': 'middle' }, svg, q));
+    el('rect', { x: L, y: y(15), width: W - L - R, height: y(lo) - y(15), fill: 'rgba(255,191,87,.05)' }, svg);
+    el('line', { x1: L, x2: W - R, y1: y(15), y2: y(15), stroke: '#ffbf57', 'stroke-width': 2, 'stroke-dasharray': '10 8' }, svg);
+    el('text', { x: L - 14, y: y(15) + 7, fill: '#ffbf57', 'font-size': 19, 'text-anchor': 'end' }, svg, '15%');
+    const S = [{ n: '基准', c: '#3be3ff', p: [15.70, 15.66, 15.62, 15.58, 15.54], b: -1 }, { n: '温和', c: '#9b87ff', p: [15.70, 15.19, 14.92, 14.67, 14.43], b: 2 }, { n: '中度', c: '#ff5fa8', p: [15.70, 14.60, 13.98, 13.42, 12.89], b: 1 }, { n: '极端', c: '#ff5a6e', p: [15.70, 13.12, 11.51, 10.05, 8.68], b: 1 }];
+    S.forEach((s, k) => {
+      const d = s.p.map((v, i) => (i ? 'L' : 'M') + x(i).toFixed(1) + ' ' + y(v).toFixed(1)).join(' ');
+      const path = el('path', { d, fill: 'none', stroke: s.c, 'stroke-width': 3.5, 'stroke-linejoin': 'round', class: 'draw', style: `--dl:${.6 + k * .55}s` }, svg);
+      path.style.setProperty('--len', Math.ceil(path.getTotalLength()) || 1500);
+      s.p.forEach((v, i) => { if (i) el('circle', { cx: x(i), cy: y(v), r: 5, fill: '#04071a', stroke: s.c, 'stroke-width': 2.5, class: 'fade', style: `--dl:${1.3 + k * .55}s` }, svg); });
+      if (s.b > 0) el('circle', { cx: x(s.b), cy: y(s.p[s.b]), r: 13, fill: 'none', stroke: s.c, 'stroke-width': 1.5, class: 'fade', style: `--dl:${1.8 + k * .55}s` }, svg);
+      const ly = y(s.p[4]) + (k === 1 ? -4 : 7);
+      el('text', { x: W - R + 18, y: ly, fill: s.c, 'font-size': 23, 'font-weight': 600, class: 'fade', style: `--dl:${1.6 + k * .55}s;font-family:var(--num)` }, svg, s.p[4].toFixed(2) + '%');
+      el('text', { x: W - R + 18, y: ly + 24, fill: '#9aa3c6', 'font-size': 18, class: 'fade', style: `--dl:${1.6 + k * .55}s` }, svg, s.n);
+    });
+  })();
+
+  /* ---------- 17 账单 ---------- */
+  const U = window.USAGE, fmt = n => n.toLocaleString('en-US');
+  if (U) {
+    let tot = { in: 0, out: 0, cw: 0, cr: 0, usd: 0, tok: 0, turns: 0 }, byM = {}, L = [];
+    const rows = U.sessions.map(s => { const p = U.pricing[s.model], usd = (s.in * p.in + s.out * p.out + s.cw * p.cw + s.cr * p.cr) / 1e6, tok = s.in + s.out + s.cw + s.cr; ['in', 'out', 'cw', 'cr'].forEach(k => tot[k] += s[k]); tot.usd += usd; tot.tok += tok; tot.turns += s.turns; const m = byM[s.model] = byM[s.model] || { tok: 0, usd: 0 }; m.tok += tok; m.usd += usd; return Object.assign({ usd, tok }, s); });
+    const C = [['时间', 12], ['会话', 11], ['任务', 30], ['模型', 12], ['轮次', 6, 1], ['输入', 10, 1], ['输出', 10, 1], ['缓存写入', 12, 1], ['缓存读取', 13, 1], ['合计', 13, 1], ['费用', 10, 1]];
+    const cell = (v, w, r, cls) => `<span class="c${r ? ' r' : ''}${cls ? ' ' + cls : ''}" style="width:${w}ch">${v}</span>`;
+    const line = (vals, cls = []) => vals.map((v, i) => cell(v, C[i][1], C[i][2], cls[i])).join('');
+    const short = m => m.includes('Opus') ? 'opus-5.5' : 'sonnet-5.5';
+    L.push(`<span class="pr">➜</span> <span class="cmd">workbuddy usage --project 慧报InsightDesk --since 2026-11-18 --breakdown session</span>`);
+    L.push(`<span class="mt2">  WorkBuddy Usage · ${rows.length} sessions · 2026-11-18 → 2026-11-23 · 汇率 1 USD = ${U.fx.toFixed(2)} CNY</span>`);
+    L.push(line(C.map(c => c[0]), C.map(() => 'hd2'))); L.push('<div class="ln rule"></div>');
+    rows.forEach(r => L.push(line([r.date.slice(5) + ' ' + r.time, r.id, r.title, short(r.model), r.turns, fmt(r.in), fmt(r.out), fmt(r.cw), fmt(r.cr), fmt(r.tok), '$' + r.usd.toFixed(2)], ['', 'mt2', '', r.model.includes('Opus') ? 'op' : 'so', '', '', '', '', '', '', 'tt'])));
+    L.push('<div class="ln rule"></div>');
+    Object.keys(byM).forEach(m => L.push(cell('小计 · ' + m, 65, 0, m.includes('Opus') ? 'op' : 'so') + cell('', 51) + cell(fmt(byM[m].tok), 13, 1) + cell('$' + byM[m].usd.toFixed(2), 10, 1, 'tt')));
+    L.push(cell('合计', 65, 0, 'tt') + cell(fmt(tot.turns), 6, 1, 'tt') + cell(fmt(tot.in), 10, 1, 'tt') + cell(fmt(tot.out), 10, 1, 'tt') + cell(fmt(tot.cw), 12, 1, 'tt') + cell(fmt(tot.cr), 13, 1, 'tt') + cell(fmt(tot.tok), 13, 1, 'tt') + cell('$' + tot.usd.toFixed(2), 10, 1, 'tt'));
+    L.push(`<span class="mt2">  产品运行时 · ${U.runtime.model} · ${U.runtime.calls} calls · in ${fmt(U.runtime.in)} / out ${fmt(U.runtime.out)} = ${fmt(U.runtime.in + U.runtime.out)} tokens · ${U.runtime.note}</span>  <span class="cursor"></span>`);
+    $('#termPre').innerHTML = L.map(l => l.startsWith('<div') ? l : `<div class="ln">${l}</div>`).join('');
+    const hit = tot.cr / (tot.in + tot.cw + tot.cr);
+    $('#sTok').innerHTML = (tot.tok / 1e8).toFixed(2) + '<small>亿</small>';
+    $('#sUsd').innerHTML = '$' + tot.usd.toFixed(2);
+    $('#sCny').textContent = '≈ ¥' + (tot.usd * U.fx).toFixed(2) + '，比一部手机便宜';
+    $('#sHit').innerHTML = (hit * 100).toFixed(1) + '<small>%</small>';
+    $('#hCost').textContent = '$' + tot.usd.toFixed(2);
+    const ms = Object.keys(byM);
+    $('#sSplit').innerHTML = ms.map((m, i) => `<i class="${i ? 'b' : 'a'}" style="width:${(byM[m].usd / tot.usd * 100).toFixed(1)}%"></i>`).join('');
+    $('#sLegend').innerHTML = ms.map((m, i) => `<span><i style="background:${i ? 'var(--vi)' : 'var(--am)'}"></i>${short(m)} $${byM[m].usd.toFixed(2)} · ${(byM[m].usd / tot.usd * 100).toFixed(0)}%</span>`).join('');
+    $('#vsSess').textContent = rows.length; $('#vsTurns').textContent = fmt(tot.turns);
+  }
+  let termTimer = null;
+  function runTerm() { const ls = $$('#termPre .ln'); ls.forEach(l => l.classList.remove('vis')); clearTimeout(termTimer); let i = 0; termTimer = setTimeout(function nx() { if (i < ls.length) { ls[i++].classList.add('vis'); termTimer = setTimeout(nx, i === 1 ? 650 : 90); } }, 700); }
+
+  /* ---------- Demo ---------- */
+  const demoIdx = slides.indexOf($('#demoSlide'));
+  let demoHTML = null, demoLoaded = false;
+  function getDemo() { if (demoHTML) return demoHTML; const b64 = $('#demoSrc').textContent.trim(); if (!b64 || b64.startsWith('__')) return null; const bin = atob(b64), u8 = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) u8[i] = bin.charCodeAt(i); return (demoHTML = new TextDecoder('utf-8').decode(u8)); }
+  function loadDemo(force) {
+    if (demoLoaded && !force) return;
+    const html = getDemo(), f = $('#demoFrame'), w = $('#dwrap');
+    if (!html) { w.querySelector('.ph').innerHTML = '<div><b>未内嵌</b>请运行 build_v2.py 生成单文件版本</div>'; return; }
+    demoLoaded = true; w.classList.remove('ready');
+    f.onload = () => { w.classList.add('ready'); try { f.contentDocument.addEventListener('keydown', e => { if (e.target.matches('input,textarea,select')) return; if (['PageDown', 'PageUp', 'ArrowRight', 'ArrowLeft'].includes(e.key)) { e.preventDefault(); onKey(e); } if (e.key === 'Escape') setMax(false); }); } catch (err) { } };
+    f.srcdoc = html;
+  }
+  function setMax(v) { $('#dwrap').classList.toggle('max', v); document.body.classList.toggle('demomax', !!v); $('#dMax').textContent = v ? '还原' : '放大'; }
+  $('#dMax').onclick = () => setMax(!$('#dwrap').classList.contains('max'));
+  $('#dReload').onclick = () => loadDemo(true);
+  $('#dPop').onclick = () => { const h = getDemo(); if (!h) return; const w = window.open('', '_blank'); if (w) { w.document.open(); w.document.write(h); w.document.close(); } };
+
+  /* ---------- 背景粒子 ---------- */
+  (function () {
+    const c = $('#bg'), x = c.getContext('2d'); let w, h, P = [], dpr = Math.min(2, devicePixelRatio || 1);
+    function rs() { w = c.width = innerWidth * dpr; h = c.height = innerHeight * dpr; c.style.width = innerWidth + 'px'; c.style.height = innerHeight + 'px'; }
+    rs(); addEventListener('resize', rs);
+    for (let i = 0; i < 80; i++) P.push({ x: Math.random(), y: Math.random(), vx: (Math.random() - .5) * .00022, vy: (Math.random() - .5) * .00022, r: Math.random() * 1.4 + .4 });
+    let mx = .5, my = .5; addEventListener('mousemove', e => { mx = e.clientX / innerWidth; my = e.clientY / innerHeight; });
+    const MAP = { bg: [59, 227, 255], how: [155, 135, 255], res: [255, 95, 168], demo: [59, 227, 255], vibe: [255, 191, 87], end: [155, 135, 255], intro: [59, 227, 255] };
+    (function frame() {
+      const [r, g, b] = MAP[document.body.dataset.sec] || MAP.intro;
+      x.clearRect(0, 0, w, h); const ox = (mx - .5) * 30 * dpr, oy = (my - .5) * 30 * dpr, lim = 190 * dpr;
+      for (const p of P) { p.x += p.vx; p.y += p.vy; if (p.x < 0 || p.x > 1) p.vx *= -1; if (p.y < 0 || p.y > 1) p.vy *= -1; }
+      for (let i = 0; i < P.length; i++) { const a = P[i], ax = a.x * w + ox, ay = a.y * h + oy;
+        for (let j = i + 1; j < P.length; j++) { const q = P[j], bx = q.x * w + ox, by = q.y * h + oy, d = Math.hypot(ax - bx, ay - by); if (d < lim) { x.strokeStyle = `rgba(${r},${g},${b},${(1 - d / lim) * .16})`; x.lineWidth = dpr * .8; x.beginPath(); x.moveTo(ax, ay); x.lineTo(bx, by); x.stroke(); } }
+        x.fillStyle = `rgba(${r},${g},${b},.55)`; x.beginPath(); x.arc(ax, ay, a.r * dpr, 0, 6.283); x.fill(); }
+      requestAnimationFrame(frame);
+    })();
+  })();
+
+  const h0 = parseInt((location.hash || '').slice(1), 10);
+  go(isNaN(h0) ? 0 : h0 - 1);
+})();
+</script>
+</body>
+</html>

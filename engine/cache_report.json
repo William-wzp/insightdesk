@@ -1,0 +1,26 @@
+{
+ "meta": {
+  "model": "hy4",
+  "mode": "no_think",
+  "generatedAt": "2026-11-19T04:08:52.304Z",
+  "note": "HY4 真实调用结果，经引用校验器验证后缓存",
+  "totals": {
+   "calls": 19,
+   "prompt": 11608,
+   "completion": 2809,
+   "reasoning": 0,
+   "ms": 106406,
+   "retries": 1,
+   "failed": 0
+  }
+ },
+ "totals": {
+  "calls": 19,
+  "prompt": 11608,
+  "completion": 2809,
+  "reasoning": 0,
+  "ms": 106406,
+  "retries": 1,
+  "failed": 0
+ }
+}
